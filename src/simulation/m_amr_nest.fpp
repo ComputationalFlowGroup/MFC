@@ -903,9 +903,9 @@ contains
             do f = 1, num_fluids
                 ar(f) = ${QPRE}$eqn_idx%cont%beg + f - 1${QPOST}$
                 al(f) = ${QPRE}$eqn_idx%adv%beg + f - 1${QPOST}$
-                gs(f) = fluid_pp(f)%G
+                gs(f) = fluid_pp(f)%Ca_inv
             end do
-            call s_convert_species_to_mixture_variables_kernel(r, gam, pinf, qv, al, ar, G_K=gk, G=gs)
+            call s_convert_species_to_mixture_variables_kernel(r, gam, pinf, qv, al, ar, Ca_inv_K=gk, Ca_inv=gs)
             ee = 0._wp
             if (hypoelasticity) then
                 do f = eqn_idx%stress%beg, eqn_idx%stress%end

@@ -993,6 +993,10 @@ def list_cases() -> typing.List[TestCaseBuilder]:
                     conduction[f"fluid_pp({fluid})%cv"] = 1.0
                 stack.push("Conduction", conduction)
                 cases.append(define_case_d(stack, "", {}))
+                if len(dim_info[0]) == 1 and num_fluids == 1:
+                    # Dirichlet (-17) ghost cells read the boundary temperature that pre_process writes with the BC buffers; without
+                    # chemistry that slot was never filled (issue #2086), so the conduction flux at the wall used garbage.
+                    cases.append(define_case_d(stack, "bc=-17", get_bc_mods(-17, dim_info)))
                 stack.pop()
 
             if num_fluids == 1:
@@ -3221,6 +3225,8 @@ def list_cases() -> typing.List[TestCaseBuilder]:
             # spacing needs half the dt for the fine cells' CFL limit.
             synth_np2 = {**synth_amr, "m": 49, "dt": synth_amr["dt"] / 2, "amr_block_beg(1)": 18, "amr_block_end(1)": 31}
             cases.append(define_case_d(stack, "synthetic_turbulence -> AMR -> 2 MPI Ranks", synth_np2, ppn=2))
+            if ARG("rdma_mpi"):
+                cases.append(define_case_d(stack, "synthetic_turbulence -> AMR -> 2 MPI Ranks -> RDMA MPI", {**synth_np2, "rdma_mpi": "T"}, ppn=2))
 
     def alter_mixlayer_perturb(dim_info):
         if len(dim_info[0]) == 3:
@@ -3580,6 +3586,8 @@ def list_cases() -> typing.List[TestCaseBuilder]:
             for cpl, extra in (("Two-way Coupling", {}), ("One-way Coupling", one_way)):
                 cases.append(define_case_d(stack, [cpl, "AMR", "cloud under block"], {**cloud, **extra}))
             cases.append(define_case_d(stack, ["Two-way Coupling", "AMR", "cloud under block", "2 MPI Ranks"], cloud, ppn=2))
+            if ARG("rdma_mpi"):
+                cases.append(define_case_d(stack, ["Two-way Coupling", "AMR", "cloud under block", "2 MPI Ranks", "RDMA MPI"], {**cloud, "rdma_mpi": "T"}, ppn=2))
             cases.append(define_case_d(stack, ["Two-way Coupling", "AMR", "cloud under block", "dynamic regrid"], {**cloud, **regrid}))
             cases.append(define_case_d(stack, ["Two-way Coupling", "AMR", "cloud under block", "Restart"], cloud, restart_check=True))
             _lag_amr_checks(cases, {k: v for d in stack.mods for k, v in d.items()}, "particles")
@@ -3732,6 +3740,8 @@ def list_cases() -> typing.List[TestCaseBuilder]:
                             cloud = {"lag_params%nBubs_glb": LAG_CLOUD_COUNT, **LAG_CLOUD_BLOCK}
                             cases.append(define_case_d(stack, "cloud under block", cloud))
                             cases.append(define_case_d(stack, "cloud under block -> 2 MPI Ranks", cloud, ppn=2))
+                            if ARG("rdma_mpi"):
+                                cases.append(define_case_d(stack, "cloud under block -> 2 MPI Ranks -> RDMA MPI", {**cloud, "rdma_mpi": "T"}, ppn=2))
                             cases.append(define_case_d(stack, "cloud under block -> dynamic regrid", {**cloud, **regrid}))
                             _lag_amr_checks(cases, {k: v for d in stack.mods for k, v in d.items()}, "bubbles")
                         # the cloud advances with level 0's stages; the subcycled fine substeps never touch it

@@ -111,7 +111,7 @@ contains
         integer, intent(in)                                    :: idir
         type(scalar_field), dimension(sys_size), intent(in)    :: q_prim_vf
         type(scalar_field), dimension(sys_size), intent(inout) :: rhs_vf
-        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_i
+        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i
         real(wp)                                               :: xi_x, xi_y, xi_z
         integer                                                :: i, k, l, q, r  !< Loop variables
         integer                                                :: ndirs          !< Number of coordinate directions
@@ -212,11 +212,11 @@ contains
                 end if
             end if
 
-            $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_i, xi_x, xi_y, xi_z]')
+            $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i, xi_x, xi_y, xi_z]')
             do q = 0, p
                 do l = 0, n
                     do k = 0, m
-                        rho_K = 0._wp; Ca_inv_K = 0._wp
+                        rho_K = 0._wp; Ca_inv_sum = 0._wp
                         xi_x = 0._wp; xi_y = 0._wp; xi_z = 0._wp
                         if (graded) then
                             xi_x = q_prim_vf(eqn_idx%xi%beg)%sf(k, l, q)
@@ -229,11 +229,20 @@ contains
                             if (graded) then
                                 if (Ca_inv_graded_flag(i)) call s_grade_Ca_inv(xi_x, xi_y, xi_z, i, Ca_inv_i)
                             end if
-                            Ca_inv_K = Ca_inv_K + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i  ! alpha_K(1) * Ca_inv_i(1)
+                            ! alpha_K(1) * Ca_inv_i(1)
+                            Ca_inv_sum = Ca_inv_sum + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i
                         end do
 
                         ! Continuum damage: (1-D) scales effective stiffness, D in [0,1]
-                        if (cont_damage) Ca_inv_K = Ca_inv_K*max((1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q)), 0._wp)
+                        ! Accumulated into Ca_inv_sum and then assigned, not scaled in place. Master's #2575 made this
+                        ! split to stop a private scalar being multiplied into itself, which is the shape that made
+                        ! NVHPC emit an implicit reduction(*) on it; the graded per-fluid override above changes what
+                        ! goes into the sum, not that rule.
+                        if (cont_damage) then
+                            Ca_inv_K = Ca_inv_sum*max((1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q)), 0._wp)
+                        else
+                            Ca_inv_K = Ca_inv_sum
+                        end if
 
                         rho_K_field(k, l, q) = rho_K
                         Ca_inv_K_field(k, l, q) = Ca_inv_K
@@ -377,7 +386,7 @@ contains
         type(scalar_field), dimension(sys_size), intent(in)    :: q_prim_vf
         type(scalar_field), dimension(sys_size), intent(inout) :: rhs_vf
         type(vector_field), dimension(:), intent(in)           :: nc_iface_vel_n
-        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_i
+        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i
         real(wp)                                               :: xi_x, xi_y, xi_z
         real(wp)                                               :: trace, shear, shear2, diag, diag_z, offdiag, cross1, cross2
         real(wp)                                               :: txx, txy, tyy, txz, tyz, tzz
@@ -426,11 +435,11 @@ contains
             $:END_GPU_PARALLEL_LOOP()
         end if
 
-        $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_i, xi_x, xi_y, xi_z]')
+        $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i, xi_x, xi_y, xi_z]')
         do q = 0, p
             do l = 0, n
                 do k = 0, m
-                    rho_K = 0._wp; Ca_inv_K = 0._wp
+                    rho_K = 0._wp; Ca_inv_sum = 0._wp
                     xi_x = 0._wp; xi_y = 0._wp; xi_z = 0._wp
                     if (graded) then
                         xi_x = q_prim_vf(eqn_idx%xi%beg)%sf(k, l, q)
@@ -443,10 +452,15 @@ contains
                         if (graded) then
                             if (Ca_inv_graded_flag(i)) call s_grade_Ca_inv(xi_x, xi_y, xi_z, i, Ca_inv_i)
                         end if
-                        Ca_inv_K = Ca_inv_K + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i
+                        Ca_inv_sum = Ca_inv_sum + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i
                     end do
 
-                    if (cont_damage) Ca_inv_K = Ca_inv_K*max((1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q)), 0._wp)
+                    ! Assigned from a separate sum, per #2575; see the first of these three loops.
+                    if (cont_damage) then
+                        Ca_inv_K = Ca_inv_sum*max((1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q)), 0._wp)
+                    else
+                        Ca_inv_K = Ca_inv_sum
+                    end if
 
                     rho_K_field(k, l, q) = rho_K
                     Ca_inv_K_field(k, l, q) = Ca_inv_K
@@ -582,7 +596,7 @@ contains
         type(scalar_field), dimension(:), intent(in)           :: nc_iface_vel_x_vf
         type(scalar_field), dimension(:), intent(in)           :: nc_iface_vel_y_vf
         integer                                                :: i, k, l, q
-        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_i, v_over_r, divU_axi
+        real(wp)                                               :: rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i, v_over_r, divU_axi
         real(wp)                                               :: xi_x, xi_y
 
         $:GPU_PARALLEL_LOOP(collapse=3)
@@ -597,12 +611,12 @@ contains
         end do
         $:END_GPU_PARALLEL_LOOP()
 
-        $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_i, xi_x, xi_y, v_over_r, divU_axi]')
+        $:GPU_PARALLEL_LOOP(collapse=3,private='[rho_K, Ca_inv_K, Ca_inv_sum, Ca_inv_i, xi_x, xi_y, v_over_r, divU_axi]')
         do q = 0, p
             do l = 0, n
                 do k = 0, m
                     rho_K = 0._wp
-                    Ca_inv_K = 0._wp
+                    Ca_inv_sum = 0._wp
                     xi_x = 0._wp; xi_y = 0._wp
                     if (graded) then
                         xi_x = q_prim_vf(eqn_idx%xi%beg)%sf(k, l, q)
@@ -614,10 +628,15 @@ contains
                         if (graded) then
                             if (Ca_inv_graded_flag(i)) call s_grade_Ca_inv(xi_x, xi_y, 0._wp, i, Ca_inv_i)
                         end if
-                        Ca_inv_K = Ca_inv_K + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i
+                        Ca_inv_sum = Ca_inv_sum + q_prim_vf(eqn_idx%adv%beg - 1 + i)%sf(k, l, q)*Ca_inv_i
                     end do
 
-                    if (cont_damage) Ca_inv_K = Ca_inv_K*max(1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q), 0._wp)
+                    ! Assigned from a separate sum, per #2575; see the first of these three loops.
+                    if (cont_damage) then
+                        Ca_inv_K = Ca_inv_sum*max(1._wp - q_prim_vf(eqn_idx%damage)%sf(k, l, q), 0._wp)
+                    else
+                        Ca_inv_K = Ca_inv_sum
+                    end if
 
                     v_over_r = q_prim_vf(eqn_idx%mom%beg + 1)%sf(k, l, q)/y_cc(l)
                     divU_axi = du_dx_hypo(k, l, q) + dv_dy_hypo(k, l, q) + v_over_r
