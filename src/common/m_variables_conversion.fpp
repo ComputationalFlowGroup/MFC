@@ -68,7 +68,7 @@ contains
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
         #:elif USING_AMD
-            real(wp), optional, dimension(2, 3), intent(in) :: Res
+            real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
         #:endif
@@ -180,7 +180,7 @@ contains
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
         #:elif USING_AMD
-            real(wp), optional, dimension(2, 3), intent(in) :: Res
+            real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
         #:endif
@@ -211,8 +211,8 @@ contains
 
         real(wp), intent(out) :: rho_K, gamma_K, pi_inf_K, qv_K
         #:if not MFC_CASE_OPTIMIZATION and USING_AMD
-            real(wp), dimension(3), intent(inout)        :: alpha_rho_K, alpha_K
-            real(wp), optional, dimension(3), intent(in) :: Ca_inv
+            real(wp), dimension(amd_num_fluids_max), intent(inout)        :: alpha_rho_K, alpha_K
+            real(wp), optional, dimension(amd_num_fluids_max), intent(in) :: Ca_inv
         #:else
             real(wp), dimension(num_fluids), intent(inout)        :: alpha_rho_K, alpha_K
             real(wp), optional, dimension(num_fluids), intent(in) :: Ca_inv
@@ -223,7 +223,7 @@ contains
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
         #:elif USING_AMD
-            real(wp), optional, dimension(2, 3), intent(in) :: Res
+            real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
         #:endif
@@ -439,9 +439,9 @@ contains
         type(int_bounds_info), dimension(1:3), intent(in)      :: ibounds
 
         #:if USING_AMD and not MFC_CASE_OPTIMIZATION
-            real(wp), dimension(3) :: alpha_K, alpha_rho_K
-            real(wp), dimension(3) :: nRtmp
-            real(wp), dimension(3) :: Ca_inv_graded_loc
+            real(wp), dimension(amd_num_fluids_max) :: alpha_K, alpha_rho_K
+            real(wp), dimension(amd_nb_max)         :: nRtmp
+            real(wp), dimension(amd_num_fluids_max) :: Ca_inv_graded_loc
         #:else
             real(wp), dimension(num_fluids) :: alpha_K, alpha_rho_K
             real(wp), dimension(nb)         :: nRtmp
@@ -452,7 +452,7 @@ contains
         #:if MFC_CASE_OPTIMIZATION
             real(wp), dimension(2, ${num_fluids}$) :: Res_graded_loc
         #:elif USING_AMD
-            real(wp), dimension(2, 3) :: Res_graded_loc
+            real(wp), dimension(2, amd_num_fluids_max) :: Res_graded_loc
         #:else
             real(wp), dimension(2, num_fluids) :: Res_graded_loc
         #:endif
@@ -863,7 +863,7 @@ contains
         #:if MFC_CASE_OPTIMIZATION
             real(wp), dimension(2, ${num_fluids}$) :: Res_graded_loc
         #:elif USING_AMD
-            real(wp), dimension(2, 3) :: Res_graded_loc
+            real(wp), dimension(2, amd_num_fluids_max) :: Res_graded_loc
         #:else
             real(wp), dimension(2, num_fluids) :: Res_graded_loc
         #:endif
@@ -1170,9 +1170,9 @@ contains
         ! functions, the shear and volume Reynolds numbers and the Weber numbers
 
         #:if not MFC_CASE_OPTIMIZATION and USING_AMD
-            real(wp), dimension(3) :: alpha_rho_K
-            real(wp), dimension(3) :: alpha_K
-            real(wp), dimension(3) :: vel_K
+            real(wp), dimension(amd_num_fluids_max) :: alpha_rho_K
+            real(wp), dimension(amd_num_fluids_max) :: alpha_K
+            real(wp), dimension(num_dims_max)       :: vel_K
         #:else
             real(wp), dimension(num_fluids) :: alpha_rho_K
             real(wp), dimension(num_fluids) :: alpha_K
@@ -1345,7 +1345,7 @@ contains
         type(scalar_field), dimension(sys_size), intent(in) :: q_vf
         integer, intent(in)                                 :: k, l, r
         #:if not MFC_CASE_OPTIMIZATION and USING_AMD
-            real(wp), dimension(3), intent(out) :: alpha_rho_K, alpha_K
+            real(wp), dimension(amd_num_fluids_max), intent(out) :: alpha_rho_K, alpha_K
         #:else
             real(wp), dimension(num_fluids), intent(out) :: alpha_rho_K, alpha_K
         #:endif
@@ -1411,7 +1411,7 @@ contains
         $:GPU_ROUTINE(function_name='s_compute_energy', parallelism='[seq]', cray_inline=True)
 
         #:if not MFC_CASE_OPTIMIZATION and USING_AMD
-            real(wp), dimension(3), intent(in) :: alpha_rho_K, alpha_K
+            real(wp), dimension(amd_num_fluids_max), intent(in) :: alpha_rho_K, alpha_K
         #:else
             real(wp), dimension(num_fluids), intent(in) :: alpha_rho_K, alpha_K
         #:endif

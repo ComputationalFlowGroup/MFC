@@ -124,8 +124,8 @@ contains
         #:endif
 
         #:if not MFC_CASE_OPTIMIZATION and USING_AMD
-            real(wp), dimension(3) :: alpha_k, alpha_rho_k
-            real(wp), dimension(3) :: Ca_inv_graded_loc
+            real(wp), dimension(amd_num_fluids_max) :: alpha_k, alpha_rho_k
+            real(wp), dimension(amd_num_fluids_max) :: Ca_inv_graded_loc
         #:else
             real(wp), dimension(num_fluids) :: alpha_k, alpha_rho_k
             real(wp), dimension(num_fluids) :: Ca_inv_graded_loc
