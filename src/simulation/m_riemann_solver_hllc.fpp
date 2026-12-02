@@ -217,7 +217,8 @@ contains
                                             & gamma_avg, ptilde_L, ptilde_R, vel_L_rms, vel_R_rms, vel_avg_rms, Ms_L, Ms_R, &
                                             & pres_SL, pres_SR, alpha_L_sum, alpha_R_sum, rho_Star, E_Star, p_Star, p_K_Star, &
                                             & vel_K_star, s_L, s_R, s_M, s_P, s_S, xi_M, xi_P, xi_L, xi_R, xi_L_m1, xi_R_m1, &
-                                            & xi_MP, xi_PP, alpha_K_star, alpha_rho_K_star, p_isen_L, p_isen_R, e_K_star]')
+                                            & xi_MP, xi_PP, alpha_K_star, alpha_rho_K_star, p_isen_L, p_isen_R, e_K_star, &
+                                            & lambda_L, lambda_R]')
                         do l = ${Z_BND}$%beg, ${Z_BND}$%end
                             do k = ${Y_BND}$%beg, ${Y_BND}$%end
                                 do j = ${X_BND}$%beg, ${X_BND}$%end
@@ -425,6 +426,21 @@ contains
                                         end do
                                     end if
 
+                                    ! Latent-heat reservoir: carried as alpha_l*rho_l*Lambda, so it advects as a partial
+                                    ! density and takes the same form the mass flux above does, with alpha_rho(1)*Lambda in
+                                    ! place of alpha_i*rho_i -- the liquid is phase 1 by m_phase_change.fpp's lp. This kernel
+                                    ! is the only one that can ever run it: relax_model = 7 requires model_eqns = 3, which
+                                    ! requires HLLC, which dispatches here. The copy in the 5-equation kernel below and the
+                                    ! one in HLL are therefore unreachable today, and were where this flux lived, so the
+                                    ! reservoir field stayed put while the material carrying it moved.
+                                    if (eqn_idx%lambda > 0) then
+                                        lambda_L = qL_prim_rs_vf(${SF('')}$, eqn_idx%lambda)
+                                        lambda_R = qR_prim_rs_vf(${SF(' + 1')}$, eqn_idx%lambda)
+                                        flux_rs_vf(${SF('')}$, &
+                                                   & eqn_idx%lambda) = xi_M*alpha_rho_L(1)*lambda_L*(vel_L(dir_idx(1)) &
+                                                   & + s_M*xi_L_m1) + xi_P*alpha_rho_R(1)*lambda_R*(vel_R(dir_idx(1)) + s_P*xi_R_m1)
+                                    end if
+
                                     ! MOMENTUM FLUX. f = \rho u u - \sigma, q = \rho u, q_star = \xi * \rho*(s_star, v, w)
                                     $:GPU_LOOP(parallelism='[seq]')
                                     do i = 1, num_dims
@@ -513,6 +529,12 @@ contains
                                                 do i = eqn_idx%xi%beg, eqn_idx%xi%end
                                                     flux_gsrc_rs_vf(${SF('')}$, i) = flux_rs_vf(${SF('')}$, i)
                                                 end do
+                                            end if
+
+                                            ! The reservoir advects conservatively too, so its geometric source is likewise
+                                            ! its advective flux.
+                                            if (eqn_idx%lambda > 0) then
+                                                flux_gsrc_rs_vf(${SF('')}$, eqn_idx%lambda) = flux_rs_vf(${SF('')}$, eqn_idx%lambda)
                                             end if
                                             $:GPU_LOOP(parallelism='[seq]')
                                             do i = eqn_idx%int_en%beg, eqn_idx%int_en%end

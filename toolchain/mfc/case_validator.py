@@ -1167,6 +1167,15 @@ class CaseValidator:
             relax_model == 7 and self.get("riemann_solver") not in (None, 1, 2),
             "relax_model = 7 (latent-heat reservoir) requires the HLL (1) or HLLC (2) Riemann solver: the others " "carry no advective flux for the reservoir, so it would not be transported",
         )
+        # The same gap check_rmt closes for the reference map. s_convert_primitive_to_flux_variables, which the
+        # characteristic conditions build their boundary flux from, carries the continuity, momentum, energy,
+        # advection and species bands and nothing else -- so the reservoir's band would be left unwritten there.
+        if relax_model == 7:
+            for name in self._characteristic_bcs():
+                self.prohibit(
+                    True,
+                    f"Characteristic boundary condition {name} is not compatible with relax_model = 7 " f"(s_convert_primitive_to_flux_variables does not carry the latent-heat reservoir)",
+                )
         self.prohibit(
             (model_eqns not in (2, 3) or (model_eqns == 2 and relax_model not in (5, 6)) or (model_eqns == 3 and relax_model not in (1, 4, 5, 6, 7))),
             "phase change requires model_eqns==2 with relax_model in [5,6] or model_eqns==3 with relax_model in [1,4,5,6,7]",
