@@ -93,6 +93,18 @@ contains
             ic%q_prim_vf(eqn_idx%damage)%sf = 0._wp
         end if
 
+        ! The reservoir starts empty: a cell holds no energy above its saturation energy until a step puts some there.
+        ! Needed explicitly, as the two fields above are. eqn_idx%lambda is part of sys_size, so the field is allocated and
+        ! written to the data files, but no patch assigns it -- the patch primitives know nothing about it. Left out, it kept
+        ! the blanket -1.e-6 of the fill above, which s_latent_heat_reservoir divides by the liquid partial density to recover
+        ! Lambda. max(Lambda, 0) keeps the first step harmless, but the value never recovers: in a cell whose liquid partial
+        ! density is near the floor the quotient is hugely negative, so that cell's reservoir can never reach the latent heat
+        ! and the cell is excluded from phase change for the rest of the run.
+        if (relax .and. relax_model == relax_model_reservoir) then
+            ic%q_cons_vf(eqn_idx%lambda)%sf = 0._wp
+            ic%q_prim_vf(eqn_idx%lambda)%sf = 0._wp
+        end if
+
         ! Initial hyper_cleaning state is always zero TODO more general
         if (hyper_cleaning) then
             ic%q_cons_vf(eqn_idx%psi)%sf = 0._wp

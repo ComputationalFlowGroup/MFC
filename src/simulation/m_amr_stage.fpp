@@ -13,13 +13,15 @@ module m_amr_stage
     use m_phase_timing
     use m_amr_registers, only: s_amr_apply_reflux, amr_rk_c
     use m_phase_change, only: s_infinite_relaxation_k
+    use m_latent_heat_reservoir, only: s_latent_heat_reservoir
     use m_reactive_burn, only: s_reactive_burn_substep
     use m_chemistry, only: s_chemistry_reaction_substep
     use m_hyperelastic, only: s_hyperelastic_refresh_stash
     use m_amr_state, only: amr_scr_prim
     use m_icpp_patches, only: s_apply_icpp_patches
     use m_assign_variables, only: s_initialize_assign_variables_module
-    use m_variables_conversion, only: s_convert_primitive_to_conservative_variables, s_initialize_mv, s_initialize_pb
+    use m_variables_conversion, only: s_convert_primitive_to_conservative_variables, s_initialize_mv, s_initialize_pb, &
+        & s_convert_conservative_to_primitive_variables
     use m_mpi_common, only: s_mpi_allreduce_sum
     use m_igr, only: jac
     use m_amr
@@ -490,7 +492,20 @@ contains
             call s_amr_fine_enter()
             select case (op)
             case (fine_op_relax)
-                if (hyperelasticity) then
+                ! Same three-way dispatch as the coarse grid's in m_start_up.fpp, and it has to be: without the
+                ! reservoir arm a relax_model = 7 case ran the reservoir on the coarse grid and pT equilibrium on
+                ! every fine block. s_infinite_relaxation_k takes the pT solve for any relax_model and only adds
+                ! the pTg step for 6, so 7 fell through to a different phase-change model entirely -- one that
+                ! never touches eqn_idx%lambda, so a block's reservoir moved by advection alone while its phasic
+                ! energies were being redistributed by pT. s_amr_restrict_fold then averaged those cells into the
+                ! covered coarse ones, carrying the inconsistency back to the level the reservoir did run on.
+                if (relax_model == relax_model_reservoir) then
+                    ! The reservoir needs this state's cell pressure, which the pT/pTg solvers do not. Converted
+                    ! over the buffered extent into the block's own scratch, as the hyperelastic arm below does
+                    ! and for the same reason: the scratch is shared, so what it holds has to belong to this block.
+                    call s_convert_conservative_to_primitive_variables(amr_cons_br, q_T_sf, amr_scr_prim, idwbuff)
+                    call s_latent_heat_reservoir(amr_cons_br, amr_scr_prim)
+                else if (hyperelasticity) then
                     call s_hyperelastic_refresh_stash(amr_cons_br, amr_scr_prim, q_T_sf, bc_type, idwbuff, .true.)
                     call s_infinite_relaxation_k(amr_cons_br, amr_scr_prim(eqn_idx%elastic_W))
                 else
