@@ -20,10 +20,11 @@ module m_pressure_relaxation
 
     private; public :: s_pressure_relaxation_procedure, s_report_pressure_relaxation
 
-    !> Cell updates in which the solve below stopped on its iteration cap, or on a bracket with no sign change, rather than on the
-    !! tolerance. Counted because the answer then depends on that cap, and nothing else in the code says so.
+    !> Cell updates in which the solve below stopped on its iteration cap or on a bracket with no sign change, or in which the
+    !! isentrope inverse inside it stopped on its own cap, rather than on the tolerance. Counted because the answer then depends on
+    !! that cap, and nothing else in the code says so.
     integer  :: n_hit_cap = 0
-    real(wp) :: worst_residual = 0._wp  !< Largest |f| left behind when it did
+    real(wp) :: worst_residual = 0._wp  !< Largest |f|, or relative isentrope density step, left behind when it did
 
 contains
 
@@ -185,6 +186,7 @@ contains
         real(wp)           :: gamma_K, pi_inf_K, dpi_K, dgamma_K, c2_K, alpha_i, alpha_rho_i, rho_i, p_i, rho_s_i
         real(wp)           :: p_lo, p_hi, p_floor
         type(t_bracket)    :: br
+        real(wp)           :: isen_resid, isen_resid_i  !< worst relative density step the isentrope inverse stopped on
         integer, parameter :: MAX_ITER = 50
         ! Pressure relaxation convergence tolerance
         real(wp), parameter :: TOLERANCE = 1.e-10_wp
@@ -251,6 +253,10 @@ contains
         ! changes, to a Newton step that is replaced by the bisection of the bracket whenever it would leave it.
         ! Only so that the report below reads a defined value if the bracket is empty and the loop never runs.
         f_pres = 0._wp
+        ! Master's #2587 made the isentrope inverse report the relative density step it stopped on. It is its own Newton, so
+        ! it can reach its own cap at a pressure this bracket has converged on: f_pres is then exact for densities that are
+        ! off their isentropes, and the cell has to be counted even though the outer solve succeeded.
+        isen_resid = 0._wp
         call s_bracket_set(br, p_lo, p_hi, TOLERANCE, XTOLERANCE, MAX_ITER)
 
         $:GPU_LOOP(parallelism='[seq]')
@@ -260,12 +266,15 @@ contains
 
             f_pres = -1._wp
             df_pres = 0._wp
+            isen_resid = 0._wp
             $:GPU_LOOP(parallelism='[seq]')
             do i = 1, num_fluids
                 if (f_phase_active(q_cons_vf, i, j, k, l) .and. any_state_dependent_eos) then
                     rho_i = rho_K_init(i)
                     p_i = pres_K_init(i)
-                    call s_phase_density_on_isentrope(i, rho_i, p_i, pres_relax, rho_s_i, c2_K)
+                    call s_phase_density_on_isentrope(i, rho_i, p_i, pres_relax, rho_s_i, c2_K, isen_resid_i)
+                    ! Not max(): a NaN has to win, and max() with a NaN keeps the other operand.
+                    if (.not. (isen_resid_i <= isen_resid)) isen_resid = isen_resid_i
                     rho_K_s(i) = rho_s_i
                     f_pres = f_pres + q_cons_vf(i + eqn_idx%cont%beg - 1)%sf(j, k, l)/rho_K_s(i)
                     df_pres = df_pres - q_cons_vf(i + eqn_idx%cont%beg - 1)%sf(j, k, l)/(rho_K_s(i)**2*c2_K)
@@ -290,12 +299,13 @@ contains
         unusable = 0
         ! p_lo >= p_hi is a cell whose phases already share a pressure: the bracket is empty, the solve does not run, and the
         ! cell is left as it came in. That is the right answer, not a miss, so it is not counted.
-        if (br%state /= bracket_done .and. p_lo < p_hi) then
+        ! Written as .not. (<=) on the isentrope residual so a NaN there is reported as a miss, as a diverged one would be.
+        if ((br%state /= bracket_done .or. .not. (isen_resid <= TOLERANCE)) .and. p_lo < p_hi) then
             hit_cap = 1
             ! A NaN residual has to be mapped, not passed on: max() with a NaN keeps the other operand, so the
             ! reduction would report the miss as zero.
-            resid = abs(f_pres)
-            if (f_pres /= f_pres) resid = huge(1._wp)
+            resid = max(abs(f_pres), isen_resid)
+            if (f_pres /= f_pres .or. isen_resid /= isen_resid) resid = huge(1._wp)
         end if
 
         ! An unconverged-but-physical density is still used: the Newton often stops on the iteration cap and the
