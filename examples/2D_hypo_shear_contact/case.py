@@ -80,7 +80,6 @@ print(
             "parallel_io": "F",
             "hypoelasticity": "T",
             "rmt": "T",
-            "hyper_model": 1,
             # Required with hypoelasticity: the stress sources are finite-differenced
             # with fd_order-sized coefficient arrays (m_hypoelastic.fpp).
             "fd_order": 4,
