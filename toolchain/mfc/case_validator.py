@@ -987,6 +987,13 @@ class CaseValidator:
         hyperelasticity = self.get("hyperelasticity", "F") == "T"
 
         if not hyperelasticity:
+            # hyper_model selects a strain-energy function and is read only inside m_hyperelastic, which runs only
+            # under hyperelasticity. Set without it, it is silently ignored, which reads as a configured model that
+            # is not running. Say so instead, as the Ca_inv_2 check below does for the same kind of mistake.
+            self.prohibit(
+                self.get("hyper_model") is not None,
+                "hyper_model is set, but hyperelasticity = F: the model is selected and never used. Set " "hyperelasticity = T, or remove hyper_model",
+            )
             return
 
         model_eqns = self.get("model_eqns")

@@ -288,7 +288,12 @@ contains
                 end do
             end if
 
-            if (hypoelasticity) then
+            ! hypoelasticity .or. hyperelasticity, matching the condition that creates the band in
+            ! m_global_parameters_common: hyperelasticity carries the Cauchy stress in these same slots, written by
+            ! s_neoHookean_cauchy_solver. Allocated for hypoelasticity alone, a pure-hyperelastic case left them inside
+            ! sys_size but with no %sf, and the copy-out loop in m_rhs -- which spans 1..sys_size whenever probes, IB,
+            ! Lagrangian bubbles, synthetic turbulence or run-time info are on -- walked into them.
+            if (hypoelasticity .or. hyperelasticity) then
                 do i = eqn_idx%stress%beg, eqn_idx%stress%end
                     @:ALLOCATE(q_prim_vf(i)%sf(idwbuff(1)%beg:idwbuff(1)%end, idwbuff(2)%beg:idwbuff(2)%end, &
                                & idwbuff(3)%beg:idwbuff(3)%end))
@@ -1362,7 +1367,7 @@ contains
                 end do
             end if
 
-            if (hypoelasticity) then
+            if (hypoelasticity .or. hyperelasticity) then
                 do i = eqn_idx%stress%beg, eqn_idx%stress%end
                     @:DEALLOCATE(q_prim_vf(i)%sf)
                 end do

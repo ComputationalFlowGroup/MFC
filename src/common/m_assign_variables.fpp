@@ -299,10 +299,15 @@ contains
         end if
 
         if (rmt) then
-            ! Reference map: identity at t=0, the material point's own physical position
+            ! Reference map: identity at t=0, the material point's own physical position.
+            ! y_cc and z_cc are allocated only for n > 0 and p > 0 (m_global_parameters), so the inactive
+            ! directions must not be read: reading them was a segfault in pre_process for every 1D and 2D
+            ! case with rmt, before a single step ran. The loop below uses the first num_dims entries only,
+            ! so the rest are zeroed rather than filled.
+            xi_cart = 0._wp
             xi_cart(1) = x_cc(j)
-            xi_cart(2) = y_cc(k)
-            xi_cart(3) = z_cc(l)
+            if (num_dims >= 2) xi_cart(2) = y_cc(k)
+            if (num_dims == 3) xi_cart(3) = z_cc(l)
             do i = 1, num_dims
                 q_prim_vf(i + eqn_idx%xi%beg - 1)%sf(j, k, l) = eta*xi_cart(i) + (1._wp - eta)*orig_prim_vf(i + eqn_idx%xi%beg - 1)
             end do

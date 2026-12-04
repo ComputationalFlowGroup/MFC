@@ -1595,9 +1595,22 @@ contains
                                             else
                                                 u_n_HLLC = s_S*(xi_M*xi_L + xi_P*xi_R); u_t_HLLC = u_t_star; u_t2_HLLC = u_t2_star
                                             end if
-                                            nc_iface_vel_rs_vf(${SF('')}$, dir_idx(1)) = u_n_HLLC
-                                            if (n > 0) nc_iface_vel_rs_vf(${SF('')}$, dir_idx(2)) = u_t_HLLC
-                                            if (p > 0) nc_iface_vel_rs_vf(${SF('')}$, dir_idx(3)) = u_t2_HLLC
+                                            ! nc_iface_vel_rs_vf exists only when use_nc_iface_vel put it there, and for
+                                            ! HLLC that reduces exactly to this test: the flag's other two terms need
+                                            ! riemann_solver 4 (dual pass) or 1 (alpha-interface advection). It is false
+                                            ! under pure hyperelasticity, because hypo_nc_mode is set inside
+                                            ! `if (hypoelasticity)` -- and this kernel now serves hyperelasticity too, so
+                                            ! the write had no array to land in. hypo_nc_mode is read rather than
+                                            ! use_nc_iface_vel because only the former is mapped to the device.
+                                            ! Nothing is lost by skipping it: s_finalize_nc_iface_vel, its only consumer,
+                                            ! is called under the same flag, and hyperelastic stress is slaved
+                                            ! algebraically to the reference map, so it has no non-conservative terms to
+                                            ! feed.
+                                            if (hypo_nc_mode == hypo_nc_mode_interface) then
+                                                nc_iface_vel_rs_vf(${SF('')}$, dir_idx(1)) = u_n_HLLC
+                                                if (n > 0) nc_iface_vel_rs_vf(${SF('')}$, dir_idx(2)) = u_t_HLLC
+                                                if (p > 0) nc_iface_vel_rs_vf(${SF('')}$, dir_idx(3)) = u_t2_HLLC
+                                            end if
                                         #:else
                                             $:GPU_LOOP(parallelism='[seq]')
                                             do i = 1, num_dims
