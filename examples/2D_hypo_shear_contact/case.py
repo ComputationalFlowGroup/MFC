@@ -54,8 +54,8 @@ print(
             "p": 0,
             "dt": dt,
             "t_step_start": 0,
-            "t_step_stop": args.steps,
-            "t_step_save": args.steps,
+            "t_step_stop": 10000,
+            "t_step_save": 1000,
             "num_patches": 2,
             "model_eqns": 2,
             "alt_soundspeed": "F",
@@ -66,7 +66,7 @@ print(
             "recon_type": 2,
             "muscl_order": 1,
             "muscl_lim": 1,
-            "riemann_solver": {"hllc": 2, "hlld": 4}[args.solver],
+            "riemann_solver": 2,
             "wave_speeds": 1,
             "avg_state": 2,
             "riemann_hypo_ADC": "F",
@@ -79,6 +79,8 @@ print(
             "prim_vars_wrt": "T",
             "parallel_io": "F",
             "hypoelasticity": "T",
+            "rmt": "T",
+            "hyper_model": 1,
             # Required with hypoelasticity: the stress sources are finite-differenced
             # with fd_order-sized coefficient arrays (m_hypoelastic.fpp).
             "fd_order": 4,
