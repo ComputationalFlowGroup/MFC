@@ -982,6 +982,21 @@ class CaseValidator:
         for name in self._characteristic_bcs():
             self.prohibit(True, f"Characteristic boundary condition {name} is not compatible with rmt (s_convert_primitive_to_flux_variables does not carry the reference map or its stress)")
 
+        # s_axis, the 3D cylindrical axis, crosses the axis to the half-turn partner and flat-copies
+        # everything from eqn_idx%E up, the reference map included. xi is a position, so its radial
+        # component should reverse there and its azimuthal component is a reference azimuth whose
+        # correct partner value is not obvious; a flat copy is wrong on both counts and would put a
+        # false deformation on the axis. 2D axisymmetric is unaffected: it takes bc_y%beg = -2, which
+        # goes through s_symmetry, and there the mirror about an axis at r = 0 is exactly a sign flip.
+        for d in ("x", "y", "z"):
+            for e in ("beg", "end"):
+                self.prohibit(
+                    self.get(f"bc_{d}%{e}") == -14,
+                    f"bc_{d}%{e} = -14 (BC_AXIS) is not compatible with rmt: s_axis flat-copies the reference map "
+                    f"across the axis, where its radial component must reverse. Use 2D axisymmetric (p = 0) with "
+                    f"bc_y%beg = -2 instead",
+                )
+
     def check_hyperelasticity(self):
         """Checks constraints on hyperelasticity parameters"""
         hyperelasticity = self.get("hyperelasticity", "F") == "T"

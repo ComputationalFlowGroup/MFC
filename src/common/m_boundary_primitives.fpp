@@ -63,6 +63,12 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(0, k, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(0, k, l), x_cc(-j), &
+                                  & x_cc(0), 1._wp)
+                    end do
+                end if
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(-j, k, l) = q_T_sf%sf(0, k, l)
@@ -74,6 +80,12 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(m, k, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m, k, l), &
+                                  & x_cc(m + j), x_cc(m), 1._wp)
+                    end do
+                end if
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(m + j, k, l) = q_T_sf%sf(m, k, l)
@@ -87,6 +99,12 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, 0, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, 0, l), &
+                                  & y_cc(-j), y_cc(0), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -99,6 +117,12 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, n, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n, l), &
+                                  & y_cc(n + j), y_cc(n), 1._wp)
+                    end do
+                end if
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, n + j, l) = q_T_sf%sf(k, n, l)
@@ -112,6 +136,12 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, 0)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, 0), z_cc(-j), &
+                                  & z_cc(0), 1._wp)
+                    end do
+                end if
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, l, -j) = q_T_sf%sf(k, l, 0)
@@ -123,6 +153,12 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, p)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p), &
+                                  & z_cc(p + j), z_cc(p), 1._wp)
+                    end do
+                end if
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, l, p + j) = q_T_sf%sf(k, l, p)
@@ -170,7 +206,8 @@ contains
 
                     if (rmt) then
                         ! Reference map's x-component flips across an x-normal boundary, like velocity's normal component
-                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = -q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l)
+                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), x_cc(-j), &
+                                  & x_cc(j - 1), -1._wp)
                     end if
                 end do
 
@@ -208,7 +245,8 @@ contains
                     end if
 
                     if (rmt) then
-                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = -q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l)
+                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
+                                  & x_cc(m + j), x_cc(m - (j - 1)), -1._wp)
                     end if
                 end do
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
@@ -247,7 +285,8 @@ contains
                     end if
 
                     if (rmt) then
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = -q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, l)
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, l), &
+                                  & y_cc(-j), y_cc(j - 1), -1._wp)
                     end if
                 end do
 
@@ -285,7 +324,8 @@ contains
                     end if
 
                     if (rmt) then
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = -q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n - (j - 1), l)
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, &
+                                  & n - (j - 1), l), y_cc(n + j), y_cc(n - (j - 1)), -1._wp)
                     end if
                 end do
 
@@ -325,7 +365,8 @@ contains
                     end if
 
                     if (rmt) then
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = -q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1)
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), z_cc(-j), &
+                                  & z_cc(j - 1), -1._wp)
                     end if
                 end do
 
@@ -363,7 +404,8 @@ contains
                     end if
 
                     if (rmt) then
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = -q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1))
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
+                                  & z_cc(p + j), z_cc(p - (j - 1)), -1._wp)
                     end if
                 end do
 
@@ -400,6 +442,12 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(m - (j - 1), k, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
+                                  & x_cc(-j), x_cc(m - (j - 1)), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -423,6 +471,12 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(j - 1, k, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), &
+                                  & x_cc(m + j), x_cc(j - 1), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -448,6 +502,12 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, n - (j - 1), l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n - (j - 1), &
+                                  & l), y_cc(-j), y_cc(n - (j - 1)), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -471,6 +531,12 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, j - 1, l)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, &
+                                  & l), y_cc(n + j), y_cc(j - 1), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -496,6 +562,12 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, p - (j - 1))
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
+                                  & z_cc(-j), z_cc(p - (j - 1)), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -519,6 +591,12 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, j - 1)
                     end do
                 end do
+                if (rmt) then
+                    do j = 1, buff_size
+                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), &
+                                  & z_cc(p + j), z_cc(j - 1), 1._wp)
+                    end do
+                end if
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -1167,6 +1245,32 @@ contains
 
     !> Mirror a field into the ghost cells, times sgn: about the domain face (off = 1, a symmetry plane or ghost-cell wall) or about
     !! the boundary cell's center (off = 0, where a characteristic wall sits)
+    !> Ghost value of the reference map's component normal to a boundary.
+    !!
+    !! xi is a POSITION -- the material point's own undeformed coordinate -- not a vector field like
+    !! velocity, so none of the three ordinary ghost rules is correct for it. Copying the interior value
+    !! flat makes d(xi)/dn vanish, wrapping it across a periodic seam puts a jump of one domain length in
+    !! it, and negating it is right only where the boundary sits at coordinate zero. Each of those puts a
+    !! false deformation in the ghost layer, and s_hyperelastic_rmt_stress_update reads that layer: it runs
+    !! hyper_w* cells past the interior and its stencil reaches fd_number further still. The deformation
+    !! gradient there comes out singular or inverted, and the Neo-Hookean stress built from it takes the
+    !! solution to NaN within a few steps -- from rest, in 1D, 2D and 3D alike.
+    !!
+    !! What does obey the ordinary rule is the displacement, xi - x. So the displacement is carried across
+    !! and the ghost cell's own coordinate added back. sgn is -1 where the normal displacement reverses, as
+    !! at a symmetry plane, and +1 otherwise. For an undeformed state this returns coord_ghost exactly, so
+    !! the identity map simply continues outward, which is the property the old forms all violated.
+    pure function f_rmt_ghost(xi_src, coord_ghost, coord_src, sgn) result(xi_ghost)
+
+        $:GPU_ROUTINE(function_name='f_rmt_ghost', parallelism='[seq]', cray_inline=True)
+
+        real(wp), intent(in) :: xi_src, coord_ghost, coord_src, sgn
+        real(wp)             :: xi_ghost
+
+        xi_ghost = coord_ghost + sgn*(xi_src - coord_src)
+
+    end function f_rmt_ghost
+
     subroutine s_mirror_into_ghost_cells(sf, bc_dir, bc_loc, k, l, sgn, off)
 
         $:GPU_ROUTINE(function_name='s_mirror_into_ghost_cells', parallelism='[seq]', cray_inline=True)
