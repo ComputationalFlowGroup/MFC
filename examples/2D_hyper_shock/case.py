@@ -117,10 +117,12 @@ case = {
     "fd_order": 4,
     # Fluid 1: water, no shear strength.
     "fluid_pp(1)%gamma": 1.0 / (gamma_w - 1.0),
+    "fluid_pp(1)%eos": "stiffened_gas",
     "fluid_pp(1)%pi_inf": gamma_w * B_w_n / (gamma_w - 1.0),
     "fluid_pp(1)%Ca_inv": 0,
     # Fluid 2: the solid.
     "fluid_pp(2)%gamma": 1.0 / (gamma_s - 1.0),
+    "fluid_pp(2)%eos": "stiffened_gas",
     "fluid_pp(2)%pi_inf": gamma_s * B_s_n / (gamma_s - 1.0),
     "fluid_pp(2)%Ca_inv": Ca_inv_nd,
     # Patch 1: the post-shock water driving from the left.

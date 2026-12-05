@@ -182,9 +182,11 @@ case = {
     "patch_icpp(3)%tau_e(6)": 0,
     # Fluid
     "fluid_pp(1)%gamma": 1.0 / (gamma_w - 1.0),
+    "fluid_pp(1)%eos": "stiffened_gas",
     "fluid_pp(1)%pi_inf": gamma_w * B_w_n / (gamma_w - 1.0),
     "fluid_pp(1)%Ca_inv": 0,
     "fluid_pp(2)%gamma": 1.0 / (gamma_s - 1.0),
+    "fluid_pp(2)%eos": "stiffened_gas",
     "fluid_pp(2)%pi_inf": gamma_s * B_s_n / (gamma_s - 1.0),
     # "fluid_pp(2)%graded_Ca_inv": "F",
     # "fluid_pp(2)%graded_Re": "F",
