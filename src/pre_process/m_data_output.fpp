@@ -22,7 +22,7 @@ module m_data_output
     use m_boundary_io
     use m_thermochem, only: species_names
     use m_helper
-    use m_constants, only: model_eqns_5eq, precision_single, ib_state_nfields
+    use m_constants, only: model_eqns_5eq, precision_single, ib_state_nfields, verysmall
 
     implicit none
 
@@ -196,8 +196,18 @@ contains
                             write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)
                         else if (i == eqn_idx%mom%beg) then  ! u
                             write (2, FMT) x_cb(j), q_cons_vf(eqn_idx%mom%beg)%sf(j, 0, 0)/rho
-                        else if (i == eqn_idx%stress%beg) then  ! tau_e
-                            write (2, FMT) x_cb(j), q_cons_vf(eqn_idx%stress%beg)%sf(j, 0, 0)/rho
+                        else if ((i >= eqn_idx%stress%beg) .and. (i <= eqn_idx%stress%end)) then  ! tau_e
+                            ! Every component, not only the first (1 in 1D, 3 in 2D, 4 axisymmetric, 6 in 3D)
+                            write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)/rho
+                        else if (rmt .and. (i >= eqn_idx%xi%beg) .and. (i <= eqn_idx%xi%end)) then  ! xi
+                            write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)/rho
+                        else if (hyperelasticity .and. (i >= eqn_idx%elastic_W) .and. (i <= eqn_idx%Binvdiag%end)) then
+                            ! W, tr(B), J, tr(B^-1) and the B / B^-1 diagonals: m_hyperelastic recomputes these each
+                            ! step and carries them unscaled, so the conserved slot already holds the value
+                            write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)
+                        else if (i == eqn_idx%lambda) then  ! Lambda, scaled by the reacting liquid's partial density
+                            write (2, FMT) x_cb(j), max(0._wp, q_cons_vf(i)%sf(j, 0, &
+                                           & 0)/max(q_cons_vf(eqn_idx%cont%beg)%sf(j, 0, 0), verysmall))
                         else if (i == eqn_idx%E) then  ! p
                             if (mhd) then
                                 pres_mag = 0.5_wp*(Bx0**2 + q_cons_vf(eqn_idx%B%beg)%sf(j, 0, &
