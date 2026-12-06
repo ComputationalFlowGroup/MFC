@@ -2965,8 +2965,8 @@ def list_cases() -> typing.List[TestCaseBuilder]:
         if ndims == 3:
             return
         # Graded on hypoelasticity, not hyperelasticity: that isolates the ramp from the finite-strain machinery,
-        # so a failure here is the grading. HLL only -- no other solver carries the graded overrides to the
-        # interface state, which is why check_graded refuses them.
+        # so a failure here is the grading. HLL for the sweep below; HLLC carries the overrides too, through the
+        # same shared per-face builders, and gets the one case further down.
         stack.push(
             "graded_Ca_inv",
             {
@@ -3154,8 +3154,9 @@ def list_cases() -> typing.List[TestCaseBuilder]:
         cases.append(define_case_d(stack, "", {}))
         stack.pop()
 
-    # Tier 2: two capabilities at once. Each pair is one the constraint set actually permits -- the reservoir cannot be
-    # paired with grading at all, since it needs model_eqns = 3, which forces HLLC, while grading is HLL-only.
+    # Tier 2: two capabilities at once. Each pair is one the constraint set actually permits. The reservoir pairs with
+    # graded_Re but not graded_Ca_inv: it needs model_eqns = 3, and a graded Ca_inv needs an elastic model, of which
+    # hyperelasticity requires model_eqns = 2. graded_Re needs only viscous and rmt, so it has no such conflict.
     def hyper_mods(hyper_model=1, Ca_inv=1.0e05, fd_order=4):
         return {
             "hyperelasticity": "T",
@@ -3317,11 +3318,20 @@ def list_cases() -> typing.List[TestCaseBuilder]:
     def alter_reservoir_amr(dim_info):
         if len(dim_info[0]) != 1:
             return
-        # The reservoir cannot be paired with grading -- it needs model_eqns = 3, which forces HLLC, and grading is
-        # HLL-only -- so AMR is the pairing available to it.
         # mpp_lim is required by AMR for num_fluids > 1: its clamp and renormalize is what keeps the volume fractions
         # consistent across the coarse/fine boundary.
         stack.push("latentheat + AMR", {**reservoir_mods(), **amr_mods(1), "mpp_lim": "T"})
+        cases.append(define_case_d(stack, "", {}))
+        stack.pop()
+
+    def alter_reservoir_graded_Re(dim_info):
+        if len(dim_info[0]) != 1:
+            return
+        # The pair the Tier 2 comment above used to rule out, on the stale ground that grading was HLL-only. It is
+        # reachable: the reservoir forces model_eqns = 3 and so HLLC, and HLLC has carried the graded overrides since
+        # the shared per-face builders went in. graded_Re is the half that pairs, needing only viscous and rmt.
+        # graded_Re_mods leaves rmt to its caller, as alter_graded_Re does; reservoir_mods does not set it either.
+        stack.push("latentheat + graded_Re", {**reservoir_mods(), **graded_Re_mods(1), "rmt": "T", "fluid_pp(2)%Re(1)": 50})
         cases.append(define_case_d(stack, "", {}))
         stack.pop()
 
@@ -5098,6 +5108,7 @@ def list_cases() -> typing.List[TestCaseBuilder]:
             alter_graded_amr(dim_info)
             alter_graded_Re_amr(dim_info)
             alter_reservoir_amr(dim_info)
+            alter_reservoir_graded_Re(dim_info)
             alter_hyper_carreau_yasuda(dim_info)
             alter_hyper_ib(dim_info)
             alter_phasechange(dim_info)
