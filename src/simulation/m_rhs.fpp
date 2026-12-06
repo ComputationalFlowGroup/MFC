@@ -847,6 +847,8 @@ contains
                     ! Momentum (IB forces) and energy/mass (thermal_bc = 3, ib_heat_wrt) the fluid exchanges with each IB through
                     ! this direction's faces, on every AMR level with that level's markers.
                     call s_accumulate_ib_face_fluxes(id, stage, q_cons_vf, q_prim_qp%vf, rhs_marks)
+                    ! inj_tau: the injection ports' mass flow through this direction's faces
+                    if (inj_ctl) call s_accumulate_inj_port_flow(id, stage)
 
                     ! Bubble dynamics source terms
                     if (bubbles_euler) then
@@ -2230,7 +2232,7 @@ contains
                 end if
             end if
 
-            if (surface_tension .and. grid_geometry == 2) call s_compute_capillary_hoop_source(rhs_vf)
+            if (surface_tension .and. grid_geometry == 2) call s_compute_capillary_hoop_source(q_prim_vf, rhs_vf)
         else if (idir == 3) then  ! z-direction
             ! In 3D cylindrical z is theta (dz in radians): the divergence is (1/r) dF/dtheta, as in the advection path
             if (surface_tension) then
@@ -2299,6 +2301,8 @@ contains
                 $:END_GPU_PARALLEL_LOOP()
             end if
         end if
+
+        if (surface_tension) call s_compute_capillary_work(idir, q_prim_vf, rhs_vf)
 
     end subroutine s_compute_additional_physics_rhs
 
