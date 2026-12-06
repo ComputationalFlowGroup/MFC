@@ -972,7 +972,7 @@ def _load():
             _r(f"{px}{a}", LOG)
         for a, sym in [("rho", r"\f$\rho\f$"), ("gamma", r"\f$\gamma\f$"), ("pi_inf", r"\f$\pi_\infty\f$"), ("cv", r"\f$c_v\f$"), ("qv", r"\f$q_v\f$"), ("qvp", r"\f$q'_v\f$")]:
             _r(f"{px}{a}", REAL, math=sym)
-        for a in ["radius", "radii", "epsilon", "beta", "normal", "alpha_rho", "non_axis_sym", "smooth_coeff", "vel", "alpha"]:
+        for a in ["radius", "radii", "epsilon", "beta", "normal", "alpha_rho", "smooth_coeff", "vel", "alpha"]:
             _r(f"{px}{a}", REAL)
         # Bubble fields
         for a in ["r0", "v0", "p0", "m0"]:
@@ -1076,6 +1076,7 @@ def _load():
         _r(f"{px}hb_m", REAL, {"viscosity"}, math=r"\f$m_k\f$")
         _r(f"{px}mu_min", REAL, {"viscosity"}, math=r"\f$\mu_{\min,k}\f$")
         _r(f"{px}mu_max", REAL, {"viscosity"}, math=r"\f$\mu_{\max,k}\f$")
+        _r(f"{px}mu_bulk", REAL, {"viscosity"}, math=r"\f$\mu_{\mathrm{bulk},k}\f$")
         _r(f"{px}cy_mu0", REAL, {"viscosity"}, math=r"\f$\mu_{0,k}\f$")
         _r(f"{px}cy_muinf", REAL, {"viscosity"}, math=r"\f$\mu_{\infty,k}\f$")
         _r(f"{px}cy_lambda", REAL, {"viscosity"}, math=r"\f$\lambda_k\f$")
