@@ -206,8 +206,8 @@ contains
                             ! step and carries them unscaled, so the conserved slot already holds the value
                             write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)
                         else if (i == eqn_idx%lambda) then  ! Lambda, scaled by the reacting liquid's partial density
-                            write (2, FMT) x_cb(j), max(0._wp, q_cons_vf(i)%sf(j, 0, &
-                                           & 0)/max(q_cons_vf(eqn_idx%cont%beg)%sf(j, 0, 0), verysmall))
+                            write (2, FMT) x_cb(j), max(0._wp, q_cons_vf(i)%sf(j, 0, 0)/max(q_cons_vf(eqn_idx%cont%beg)%sf(j, 0, &
+                                   & 0), verysmall))
                         else if (i == eqn_idx%E) then  ! p
                             if (mhd) then
                                 pres_mag = 0.5_wp*(Bx0**2 + q_cons_vf(eqn_idx%B%beg)%sf(j, 0, &

@@ -147,10 +147,10 @@ contains
             real(wp) :: rho_Star, E_Star, p_Star, p_K_Star, vel_K_star
             real(wp) :: alpha_K_star, alpha_rho_K_star, p_isen_L, p_isen_R, e_K_star
             real(wp) :: pres_SL, pres_SR, Ms_L, Ms_R
-            real(wp) :: pcorr          !< low Mach number correction
-            logical  :: ib_fw          !< ib_flux_wall: a face between a fluid cell and a body's cell
-            integer  :: fw_o           !< its body cell's offset from the face's left cell (0 or 1)
-            real(wp) :: fw_a, fw_m     !< signed share of the wall rates, their mass flux
+            real(wp) :: pcorr       !< low Mach number correction
+            logical  :: ib_fw       !< ib_flux_wall: a face between a fluid cell and a body's cell
+            integer  :: fw_o        !< its body cell's offset from the face's left cell (0 or 1)
+            real(wp) :: fw_a, fw_m  !< signed share of the wall rates, their mass flux
             !> without chemistry: signed normal velocity of an injection face; a fluid's volume fraction in it
             real(wp) :: fw_v, fw_al
             integer  :: fw_f           !< without chemistry: the injected fluid (0 = impermeable)
