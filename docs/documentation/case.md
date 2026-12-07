@@ -375,7 +375,7 @@ The measured accuracy of the wall value and wall-normal gradient, and which opti
 | `ib_slip_ccst`        | Logical | Slip walls: isentropic ghost density and a ghost tangential speed from conserved total enthalpy (curvature-corrected symmetry technique). |
 | `ib_wall_order`       | Integer | Ghost velocity at no-slip walls: 1 wall value (with the `ib_second_order_vel` mirror if set), 2 two-probe quadratic wall-normal fill (default; 1 with `ib_second_order_vel`). |
 | `ib_mass_relax`       | Integer | Immersed-boundary mass conservation: N > 0 returns each body's spurious gas mass over about N steps; 0 off; -1 (default) auto, see below. |
-| `ib_uncover_fill`     | Logical | A cell a moving body uncovers takes the mean density, species and pressure of its fluid neighbours instead of its stale ghost state (`model_eqns = 2`, HLLC, Cartesian). |
+| `ib_uncover_fill`     | Logical | A cell a moving body uncovers takes the mean density, species and pressure of its fluid neighbours instead of its stale ghost state (`model_eqns = 2`, HLLC, Cartesian or 2D axisymmetric). |
 | `wall_column_dt_frac` | Real    | Wall columns: largest fraction of a near-wall cell's heat span a step's column drain may take, a time-step limit (`WCOL`; default 0.1). |
 | `ib_visc_compact`     | Logical | With `weno_Re_flux`, compact velocity gradients on the viscous faces within two cells of a body (default T where it applies). |
 | `geometry`           | Integer | Geometry configuration of the patch.|
@@ -679,6 +679,8 @@ See @ref equations "Equations" for the mathematical models these parameters cont
 | `t_save`                   | Real    | Time duration between data output |
 | `t_stop`                   | Real    | Simulation stop time |
 | `surface_tension`          | Logical | Activate surface tension |
+| `surface_tension_model`    | Integer | Surface tension model: [1] Capillary stress (default); [2] Balanced-force CSF |
+| `curvature_cap`            | Real    | Largest interface curvature times the local cell width; the capillary force is capped above it (default: no cap) |
 | `viscous`                  | Logical | Activate viscosity |
 | `hypoelasticity`           | Logical | Activate hypoelasticity* |
 | `riemann_hypo_ADC`         | Logical | Enable hypo anti-diffusion correction for HLLC/HLLD (default F) |
@@ -805,6 +807,10 @@ This option requires `weno_Re_flux` to be true because cell boundary values are 
 The validator rejects `weno_Re_flux = T` with `weno_avg = F`. Without the average, a cell's gradient is the difference of its own two reconstructed face values, `(vR(j) - vL(j))/dx`. With linear weights, this gradient is the fourth-order central difference, and the operator damps every mode but the checkerboard, as with the average. The nonlinear WENO weights of grid-scale noise break that behavior. In a viscous periodic box at rest, noise of 1e-6 grows to 1e-2 by t = 10 in 2D and 3D at any time step (#2435), while with `weno_avg = T` it decays. Because the same gradient also misses a jump between two cells, an impulsive start next to a wall gives zero wall shear at the first step (#2391).
 
 - `surface_tension` activates surface tension when set to ``'T'``. Requires `sigma` to be set and `num_fluids`. The color function in each patch should be assigned such that `patch_icpp(i)%%cf_val = 1` in patches where `patch_icpp(i)%%alpha = 1 - eps` and `patch_icpp(i)%%cf_val = 0` in patches where `patch_icpp(i)%%alpha = eps`.
+
+- `surface_tension_model` selects how the capillary force enters. `1` (default) adds the capillary stress tensor of Schmidmayer et al. as a momentum flux and its work as an energy source. `2` is a balanced-force continuum surface force: the HLLC flux takes the pressure less the face capillary pressure \f$\sigma\kappa_f c\f$, with the interface curvature \f$\kappa = -\nabla\cdot(\nabla c/|\nabla c|)\f$, so a drop at its Laplace pressure stays at rest when its curvature is uniform. In 2D axisymmetric coordinates the curvature includes the azimuthal term \f$-n_r/r\f$ and the capillary stress axis and hoop terms are not used. It requires `model_eqns = 2`, HLLC and `wave_speeds = 1`, and does not yet support 3D cylindrical coordinates or AMR. 
+
+- `curvature_cap` \f$C\f$ bounds the capillary pressure jump at \f$\sigma C/h\f$, \f$h\f$ the smallest width of the cell, for either model: a radius of curvature below \f$h/C\f$ (a fragment of a few cells) is not resolved by the curvature estimate, which then sets an unbounded capillary pressure. Model 2 caps \f$|\kappa|\f$ at \f$C/h\f$. Model 1 has no curvature of its own: it scales \f$\nabla c\f$ by \f$\min(1, C/(h|\kappa|))\f$ with the curvature \f$\kappa\f$ of model 2, which scales its stress (homogeneous of degree one in \f$\nabla c\f$) and so keeps it conservative. On an interface resolved by more than \f$1/C\f$ cells per radius the cap does not act. It does not support AMR or 3D cylindrical coordinates.
 
 - `viscous` activates viscosity when set to ``'T'``, which requires `Re(1)` and `Re(2)` to be set.
 
@@ -1558,7 +1564,11 @@ When ``cyl_coord = 'T'`` is set in 2D, the following constraints must be met:
 
 - `bc_y%%beg = -2` to enable reflective boundary conditions
 
-With ``cyl_coord = 'T'`` in either dimension, these are rejected because their geometric terms are not implemented: `mhd`, `synthetic_turbulence`, `ib_force_wrt`, moving immersed boundaries, `qm_wrt`, `liutex_wrt` and `sim_data`. In 3D, `ib` and `bubbles_lagrange` are also rejected.
+With ``cyl_coord = 'T'`` in either dimension, these are rejected because their geometric terms are not implemented: `mhd`, `synthetic_turbulence`, `qm_wrt`, `liutex_wrt` and `sim_data`. In 3D, `bubbles_lagrange` is also rejected.
+
+Immersed boundaries in 2D axisymmetric coordinates are bodies of revolution: a circle on the axis is a sphere, and one off it a torus. Their face fluxes are summed over the rings the faces sweep (area \f$2\pi r\,\Delta s\f$), so `D/ib_forces.dat` holds the force on the whole 3D body. The radial force and the torque, which cancel around the ring, are recorded as zero. For a moving body (`moving_ibm = 1` or `2`), `patch_ib(i)%%mass` is the mass of the 3D body, and the body translates along the axis only: `patch_ib(i)%%vel(2)` and `patch_ib(i)%%angular_vel(1:3)` must be 0, and moving particle clouds are rejected. `ib_uncover_fill` applies as in Cartesian coordinates (its mean is of intensive states, so it takes no ring weights); `ib_mass_relax`, `ib_heat_wrt`, `thermal_bc = 3`, `ib_flux_wall` and `ib_visc_compact` remain Cartesian-only.
+
+Immersed boundaries in 3D cylindrical coordinates are placed in Cartesian space, \f$(x, y, z) = (x, r\sin\theta, r\cos\theta)\f$: `patch_ib(i)%%x_centroid`, `y_centroid` and `z_centroid` are Cartesian, and a body may sit on the axis or straddle \f$\theta = 0\f$. A cell is marked by its Cartesian centre, and image points are found in Cartesian space and mapped back to \f$(x, r, \theta)\f$, across the axis where needed. Velocities are rotated between \f$(u_x, u_r, u_\theta)\f$ and Cartesian components. The face fluxes are summed with the faces' areas and rotated to Cartesian components, so `D/ib_forces.dat` holds the Cartesian force and torque. Supported are bodies of geometry 8, 9, 10 or 13 (sphere, cuboid, cylinder along \f$x\f$, ellipsoid), fixed or moving (`moving_ibm = 1` or `2`, with `vel` and `angular_vel` in Cartesian components), without collisions (`collision_model = 0`), `kin_model` or particle clouds, and the TSC image points (`ib_ip_interp = 2`, no `ib_second_order_vel`). Within 6 cells of the axis, where the azimuthal filter smooths each ring, a body must cover whole rings or none (a body on the axis, moving along it, or one clear of it); a body that does not, at start-up or wherever it moves, aborts the simulation. On several ranks the halo holds an image point up to about 10 cells from its ghost point along \f$x\f$ and \f$r\f$; where the azimuthal cells \f$r\Delta\theta\f$ are wider than \f$\Delta x\f$ or \f$\Delta r\f$, a ghost point lies deeper in the body, and a body across an \f$x\f$ or \f$r\f$ rank boundary can abort with "Ghost Point and Image Point on Different Processors" (refine \f$\theta\f$ or use fewer ranks).
 
 Also rejected with ``cyl_coord = 'T'``:
 
@@ -1566,6 +1576,15 @@ Also rejected with ``cyl_coord = 'T'``:
 - `mixlayer_vel_profile` and `mixlayer_perturb`: the temporal mixing layer is planar about `y = 0`.
 - In 2D (axisymmetric), `recon_type = 2` (MUSCL): its slopes ignore the grid spacing, so the half-width axis cell gets a wrong slope. Use WENO.
 - In 3D, `simplex_perturb`: the noise is evaluated in \f$(x, r, \theta)\f$, so it is multivalued at the axis.
+
+Block-structured AMR (``amr = 'T'``) works in 2D axisymmetric coordinates, on any number of levels, with
+`model_eqns = 2` and either `amr_prolong`. Blocks may rest on the axis. The transfers between levels and the reflux are weighted by
+the cell volume \f$r\,\Delta r\f$, so the \f$r\,\Delta r\f$-weighted mass, axial momentum and energy are conserved to
+round-off. Surface tension works on the blocks, with the axis-row capillary terms on a block's own axis rows.
+`alt_soundspeed`, `chemistry`, `ib`, `bubbles_lagrange`, `hypoelasticity` and `acoustic_source` are rejected with it.
+In 3D cylindrical coordinates AMR takes one refined level (`amr_max_level = 1`) on a periodic azimuth (`bc_z%%beg = bc_z%%end = -1`),
+and every block spans the whole azimuth (`amr_block_beg(3) = 0`, `amr_block_end(3) = p`); `surface_tension`, `viscous` and
+heat conduction (`fluid_pp(i)%%k_therm > 0`) are rejected with it. See @ref amr.
 
 ### 17. Chemistry
 
