@@ -406,8 +406,6 @@ CONSTRAINTS = {
     "ramp_ratio": {"min": 1},
     # WENO
     "weno_eps": {"min": 0},
-    # MUSCL
-    "muscl_eps": {"min": 0},
     # Physics (must be non-negative)
     "R0ref": {"min": 0},
     "sigma": {"min": 0},
@@ -656,7 +654,6 @@ def _load():
     _r("recon_type", INT)
     _r("muscl_order", INT)
     _r("muscl_lim", INT)
-    _r("muscl_eps", REAL)
     _r("weno_eps", REAL, {"weno"}, math=r"\f$\varepsilon\f$")
     _r("teno_CT", REAL, {"weno"}, math=r"\f$C_T\f$")
     _r("wenoz_q", REAL, {"weno"})
@@ -1598,7 +1595,6 @@ _nv(
     "weno_Re_flux",
     "weno_Re_flux_compact",
     "null_weights",
-    "muscl_eps",
     "int_comp",
     "face_bound",
     "ic_eps",
