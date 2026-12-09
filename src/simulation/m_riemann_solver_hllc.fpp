@@ -56,7 +56,7 @@ contains
         ! Compiled only when case optimization selects this solver
 
         #:if not MFC_CASE_OPTIMIZATION or riemann_solver in (-1, 2)
-            #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+            #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
                 real(wp), dimension(amd_num_fluids_max) :: alpha_rho_L, alpha_rho_R
                 real(wp), dimension(amd_num_fluids_max) :: alpha_L, alpha_R
                 real(wp), dimension(amd_num_fluids_max) :: alpha_lim_L, alpha_lim_R
@@ -95,12 +95,12 @@ contains
             ! optimization, a literal on AMD, the runtime bound elsewhere. Re_size_max never exceeds num_fluids.
             #:if MFC_CASE_OPTIMIZATION
                 real(wp) :: Res_graded_L(2, ${num_fluids}$), Res_graded_R(2, ${num_fluids}$)
-            #:elif USING_AMD
+            #:elif FIXED_BOUNDS
                 real(wp) :: Res_graded_L(2, amd_num_fluids_max), Res_graded_R(2, amd_num_fluids_max)
             #:else
                 real(wp) :: Res_graded_L(2, num_fluids), Res_graded_R(2, num_fluids)
             #:endif
-            #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+            #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
                 real(wp), dimension(amd_num_fluids_max) :: Ca_inv_rs_graded_L, Ca_inv_rs_graded_R
             #:else
                 real(wp), dimension(num_fluids) :: Ca_inv_rs_graded_L, Ca_inv_rs_graded_R
@@ -115,7 +115,7 @@ contains
             real(wp) :: xi_L_m1, xi_R_m1  !< xi_L/R - 1, computed without cancellation
             real(wp) :: xi_M, xi_P
             real(wp) :: xi_MP, xi_PP
-            #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+            #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
                 real(wp), dimension(amd_nb_max) :: R0_L, R0_R
                 real(wp), dimension(amd_nb_max) :: V0_L, V0_R
                 real(wp), dimension(amd_nb_max) :: P0_L, P0_R

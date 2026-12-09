@@ -204,7 +204,7 @@ contains
         real(wp), intent(in) :: H_L, H_R          !< Left and right total enthalpies
         real(wp), intent(in) :: gamma_L, gamma_R  !< Left and right specific heat ratio functions
         real(wp), intent(in) :: qv_L, qv_R        !< Left and right reference energies
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(num_dims_max), intent(in) :: vel_L, vel_R
         #:else
             real(wp), dimension(num_vels), intent(in) :: vel_L, vel_R
@@ -837,7 +837,7 @@ contains
 
         ! Local variables
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(num_dims_max) :: avg_v_int  !< Averaged interface velocity (\f$v_x, v_y, v_z\f$) (grid directions).
             real(wp), dimension(num_dims_max) :: avg_dvdx_int  !< Averaged interface \f$\partial v_i/\partial x\f$ (grid dir 1).
             real(wp), dimension(num_dims_max) :: avg_dvdy_int  !< Averaged interface \f$\partial v_i/\partial y\f$ (grid dir 2).
@@ -1085,7 +1085,7 @@ contains
 
         ! Local variables
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             !> Averaged velocity gradient tensor `d(vel_i)/d(coord_j)`.
             real(wp), dimension(num_dims_max, num_dims_max) :: vel_grad_avg
             real(wp), dimension(num_dims_max, num_dims_max) :: current_tau_shear  !< Current shear stress tensor.
@@ -1255,7 +1255,7 @@ contains
         $:GPU_ROUTINE(parallelism='[seq]')
 
         ! Arguments
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(num_dims_max, num_dims_max), intent(in)  :: vel_grad_avg
             real(wp), dimension(num_dims_max, num_dims_max), intent(out) :: tau_shear_out
         #:else
@@ -1289,7 +1289,7 @@ contains
         ! Arguments
         real(wp), intent(in) :: Re_bulk
         real(wp), intent(in) :: divergence_v
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(num_dims_max, num_dims_max), intent(out) :: tau_bulk_out
         #:else
             real(wp), dimension(num_dims, num_dims), intent(out) :: tau_bulk_out
@@ -1319,7 +1319,7 @@ contains
         !> Shear and volume Reynolds numbers, per viscous fluid. Second extent matches the callers' locals.
         #:if MFC_CASE_OPTIMIZATION
             real(wp), dimension(2, ${num_fluids}$), intent(out) :: Res_K
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), dimension(2, amd_num_fluids_max), intent(out) :: Res_K
         #:else
             real(wp), dimension(2, num_fluids), intent(out) :: Res_K
@@ -1347,7 +1347,7 @@ contains
         $:GPU_ROUTINE(function_name='s_grade_interface_Ca_inv', parallelism='[seq]', cray_inline=True)
 
         real(wp), dimension(3), intent(in) :: xi_K
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max), intent(out) :: Ca_inv_rs_K
         #:else
             real(wp), dimension(num_fluids), intent(out) :: Ca_inv_rs_K
@@ -1368,7 +1368,7 @@ contains
 
         $:GPU_ROUTINE(function_name='s_compute_interface_reynolds', parallelism='[seq]', cray_inline=True)
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max), intent(in) :: alpha_K
         #:else
             real(wp), dimension(num_fluids), intent(in) :: alpha_K
@@ -1378,7 +1378,7 @@ contains
         ! callers' locals, not Res_gs, which is a module array and keeps its Re_size_max bound.
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res

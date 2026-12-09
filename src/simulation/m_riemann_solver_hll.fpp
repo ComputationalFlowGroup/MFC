@@ -41,7 +41,7 @@ contains
         ! Compiled only when case optimization selects this solver
 
         #:if not MFC_CASE_OPTIMIZATION or riemann_solver in (-1, 1)
-            #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+            #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
                 real(wp), dimension(amd_num_fluids_max) :: alpha_rho_L, alpha_rho_R
                 real(wp), dimension(num_dims_max)       :: vel_L, vel_R
                 real(wp), dimension(amd_num_fluids_max) :: alpha_L, alpha_R
@@ -85,7 +85,7 @@ contains
             ! optimization, a literal on AMD, the runtime bound elsewhere. Re_size_max never exceeds num_fluids.
             #:if MFC_CASE_OPTIMIZATION
                 real(wp) :: Res_graded_L(2, ${num_fluids}$), Res_graded_R(2, ${num_fluids}$)
-            #:elif USING_AMD
+            #:elif FIXED_BOUNDS
                 real(wp) :: Res_graded_L(2, amd_num_fluids_max), Res_graded_R(2, amd_num_fluids_max)
             #:else
                 real(wp) :: Res_graded_L(2, num_fluids), Res_graded_R(2, num_fluids)

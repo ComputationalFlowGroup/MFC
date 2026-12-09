@@ -67,7 +67,7 @@ contains
 
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
@@ -179,7 +179,7 @@ contains
 
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
@@ -210,7 +210,7 @@ contains
         $:GPU_ROUTINE(function_name='s_convert_species_to_mixture_variables_kernel', parallelism='[seq]', cray_noinline=True)
 
         real(wp), intent(out) :: rho_K, gamma_K, pi_inf_K, qv_K
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max), intent(inout)        :: alpha_rho_K, alpha_K
             real(wp), optional, dimension(amd_num_fluids_max), intent(in) :: Ca_inv
         #:else
@@ -222,7 +222,7 @@ contains
         ! Graded Re override for this cell, same shape as the module's own Res_vc; absent, Res_vc is used (unchanged behavior).
         #:if MFC_CASE_OPTIMIZATION
             real(wp), optional, dimension(2, ${num_fluids}$), intent(in) :: Res
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), optional, dimension(2, amd_num_fluids_max), intent(in) :: Res
         #:else
             real(wp), optional, dimension(2, num_fluids), intent(in) :: Res
@@ -245,7 +245,7 @@ contains
                 alpha_K(i) = min(max(0._wp, alpha_K(i)), 1._wp)
                 alpha_K_sum = alpha_K_sum + alpha_K(i)
             end do
-            ! Only the fluids: with AMD flang these arrays are declared with 3 elements, more than a caller may pass
+            ! Only the fluids: in FIXED_BOUNDS builds these arrays are declared with 3 elements, more than a caller may pass
             alpha_K(1:num_fluids) = alpha_K(1:num_fluids)/max(alpha_K_sum, sgm_eps)
         end if
         call s_compute_mixture_coefficients(alpha_rho_K, alpha_K, rho_K, gamma_K, pi_inf_K, qv_K)
@@ -438,7 +438,7 @@ contains
         type(scalar_field), dimension(sys_size), intent(inout) :: qK_prim_vf
         type(int_bounds_info), dimension(1:3), intent(in)      :: ibounds
 
-        #:if USING_AMD and not MFC_CASE_OPTIMIZATION
+        #:if FIXED_BOUNDS and not MFC_CASE_OPTIMIZATION
             real(wp), dimension(amd_num_fluids_max) :: alpha_K, alpha_rho_K
             real(wp), dimension(amd_nb_max)         :: nRtmp
             real(wp), dimension(amd_num_fluids_max) :: Ca_inv_graded_loc
@@ -451,7 +451,7 @@ contains
         real(wp), dimension(2) :: Re_K
         #:if MFC_CASE_OPTIMIZATION
             real(wp), dimension(2, ${num_fluids}$) :: Res_graded_loc
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), dimension(2, amd_num_fluids_max) :: Res_graded_loc
         #:else
             real(wp), dimension(2, num_fluids) :: Res_graded_loc
@@ -862,7 +862,7 @@ contains
 
         #:if MFC_CASE_OPTIMIZATION
             real(wp), dimension(2, ${num_fluids}$) :: Res_graded_loc
-        #:elif USING_AMD
+        #:elif FIXED_BOUNDS
             real(wp), dimension(2, amd_num_fluids_max) :: Res_graded_loc
         #:else
             real(wp), dimension(2, num_fluids) :: Res_graded_loc
@@ -1169,7 +1169,7 @@ contains
         ! Partial densities, density, velocity, pressure, energy, advection variables, the specific heat ratio and liquid stiffness
         ! functions, the shear and volume Reynolds numbers and the Weber numbers
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max) :: alpha_rho_K
             real(wp), dimension(amd_num_fluids_max) :: alpha_K
             real(wp), dimension(num_dims_max)       :: vel_K
@@ -1356,7 +1356,7 @@ contains
         $:GPU_ROUTINE(function_name='s_compute_species_fraction', parallelism='[seq]', cray_noinline=True)
         type(scalar_field), dimension(sys_size), intent(in) :: q_vf
         integer, intent(in)                                 :: k, l, r
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max), intent(out) :: alpha_rho_K, alpha_K
         #:else
             real(wp), dimension(num_fluids), intent(out) :: alpha_rho_K, alpha_K
@@ -1422,7 +1422,7 @@ contains
 
         $:GPU_ROUTINE(function_name='s_compute_energy', parallelism='[seq]', cray_inline=True)
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max), intent(in) :: alpha_rho_K, alpha_K
         #:else
             real(wp), dimension(num_fluids), intent(in) :: alpha_rho_K, alpha_K

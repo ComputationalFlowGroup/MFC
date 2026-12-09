@@ -117,13 +117,13 @@ contains
         type(scalar_field), dimension(sys_size), intent(inout) :: q_cons_vf
         type(scalar_field), dimension(sys_size), intent(inout) :: q_prim_vf
 
-        #:if USING_AMD
+        #:if FIXED_BOUNDS
             real(wp), dimension(10) :: tensora, tensorb
         #:else
             real(wp), dimension(tensor_size) :: tensora, tensorb
         #:endif
 
-        #:if not MFC_CASE_OPTIMIZATION and USING_AMD
+        #:if not MFC_CASE_OPTIMIZATION and FIXED_BOUNDS
             real(wp), dimension(amd_num_fluids_max) :: alpha_k, alpha_rho_k
             real(wp), dimension(amd_num_fluids_max) :: Ca_inv_graded_loc
         #:else
