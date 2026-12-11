@@ -52,7 +52,7 @@ module m_global_parameters
     type(bc_xyz_info)     :: bc  !< Combined BC storage (used by the shared beta-buffer routines; pre-process-local)
     ! simplex_params: auto-generated in generated_decls.fpp
     ! shear_num/shear_indices/shear_BC_flip_*, bc: in m_global_parameters_common
-    integer                           :: fd_order    !< Finite-difference order for CoM/probe derivative approximations
+    ! fd_order: auto-generated in generated_decls.fpp
     integer                           :: fd_number   !< FD half-stencil size: MAX(1, fd_order/2)
     type(bubbles_lagrange_parameters) :: lag_params  !< Lagrange bubbles' parameters (pre_process-local; not in generated_decls)
 
@@ -493,7 +493,10 @@ contains
             end if
         end if
 
-        if (euler_lagrange) fd_number = max(1, fd_order/2)
+        ! The reference map's gradient, which the hyperelastic Cauchy stress is built from, uses the same half-stencil the
+        ! simulation does; m_hyperelastic_core.fpp clamps that stencil to the interior, so no extra buffer depth is needed here.
+        fd_number = 0
+        if (euler_lagrange .or. hyperelasticity) fd_number = max(1, fd_order/2)
 
         call s_configure_coordinate_bounds(recon_type, weno_polyn, muscl_polyn, igr_order, buff_size, idwint, idwbuff, viscous, &
                                            & euler_lagrange, m, n, p, num_dims, igr, ib, fd_number)

@@ -498,9 +498,14 @@ contains
         ! finite difference scheme used for the computation of vorticity and/or numerical Schlieren function.
         buff_size = max(offset_x%beg, offset_x%end, offset_y%beg, offset_y%end, offset_z%beg, offset_z%end)
 
+        fd_number = 0
         if (any(omega_wrt) .or. schlieren_wrt .or. qm_wrt .or. liutex_wrt) then
             fd_number = max(1, fd_order/2)
             buff_size = buff_size + fd_number
+        else if (hyperelasticity) then
+            ! The reference-map gradient the hyperelastic Cauchy stress is built from uses the same half-stencil the simulation
+            ! does, but m_hyperelastic_core.fpp clamps that stencil to the interior, so the buffer does not grow for it.
+            fd_number = max(1, fd_order/2)
         end if
 
         ! Configuring Coordinate Direction Indexes

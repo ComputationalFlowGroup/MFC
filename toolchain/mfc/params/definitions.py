@@ -1481,6 +1481,10 @@ _decl(
     "ptgalpha_eps",
 )
 
+# pre_process needs fd_order as well as the simulation and post_process: all three build the reference map's
+# finite-difference gradient for the hyperelastic Cauchy stress, and the half-stencil is fd_order/2.
+_nv(_ALL, "fd_order")
+
 _nv(
     _ALL,
     "m",
@@ -1546,7 +1550,6 @@ _nv(
     "cfl_target",
     "prim_vars_wrt",
     "rank_time_wrt",
-    "fd_order",
     "ib_state_wrt",
     "ib_force_wrt",
     "ib_force_stride",

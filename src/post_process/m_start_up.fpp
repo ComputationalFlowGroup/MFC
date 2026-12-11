@@ -15,6 +15,7 @@ module m_start_up
     use m_mpi_proxy
     use m_mpi_common
     use m_boundary_common
+    use m_hyperelastic_core, only: s_hyperelastic_stress_from_reference_map
     use m_boundary_io
     use m_variables_conversion
     use m_graded, only: s_initialize_graded, s_finalize_graded
@@ -177,6 +178,13 @@ contains
         end if
 
         call s_convert_conservative_to_primitive_variables(q_cons_vf, q_T_sf, q_prim_vf, idwbuff)
+
+        ! Hyperelasticity: the shared conversion cannot recover the elastic stress, the strain energy or the wave-speed stash.
+        ! The stress rows it divides by rho only under hypoelasticity, because under hyperelasticity the stress is slaved to the
+        ! reference map and the conserved rows the solver carries are not its owner; and the other six slots have no conserved
+        ! counterpart at all. So the same kernels the simulation uses rebuild all of it here from xi, which also makes the
+        ! written pressure the pressure: the inverted energy carries W, and W/gamma has to come back out of it.
+        if (hyperelasticity) call s_hyperelastic_stress_from_reference_map(q_prim_vf, idwbuff, subtract_strain_energy=.true.)
 
     end subroutine s_perform_time_step
 

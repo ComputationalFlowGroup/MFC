@@ -19,6 +19,7 @@ module m_data_output
     use m_delay_file_access
     use m_ibm
     use m_boundary_common
+    use m_hyperelastic_core, only: s_hyperelastic_stress_from_reference_map
     use m_boundary_io, only: s_write_serial_boundary_condition_files
     use m_euler_lagrange
     use m_bubbles_EL, only: q_beta, lag_id, mtn_pos, mtn_posPrev, mtn_vel, intfc_rad, intfc_vel, bub_R0, Rmax_stats, Rmin_stats, &
@@ -516,6 +517,8 @@ contains
         logical :: file_exist                               !< Logical used to check existence of current time-step directory
         character(LEN=15) :: FMT
         integer :: i, j, k, l, r
+        ! Interior copy of every primitive row the hyperelastic print pass below can write, so it can be put back bit for bit
+        real(stp), allocatable, dimension(:,:,:,:) :: hyper_wrt_save
 
         write (t_step_dir, '(A,I0,A,I0)') trim(case_dir) // '/p_all'
         write (t_step_dir, '(a,i0,a,i0)') trim(case_dir) // '/p_all/p', proc_rank, '/', t_step
@@ -613,6 +616,27 @@ contains
             ! (=1._wp)
             if (qbmm) then
                 q_prim_vf(eqn_idx%bub%beg)%sf = 1._wp
+            end if
+            ! Hyperelasticity: the conversion above leaves the elastic stress, the strain energy and the wave-speed stash
+            ! unwritten -- the stress rows it divides by rho only under hypoelasticity, because under hyperelasticity the stress
+            ! is slaved to the reference map and the conserved rows are not its owner, and the other six slots have no conserved
+            ! counterpart at all -- and it inverts a pressure that still carries W. So rebuild all of it from xi here, with the
+            ! same kernels the RHS uses, and take W/gamma back out of the pressure.
+            !
+            ! Printing must not move the solution, and this cannot: q_prim_vf is the time-stepper's own persistent array, so
+            ! every row the pass can write is copied out first and put back bit for bit at the end of this routine, whoever
+            ! reads it next. On a device build it is doubly inert -- the pass runs on the host copy, after the update above, and
+            ! the RHS reads the device copy, which is never written here.
+            !
+            ! The alternative, widening the shared conversion's own guard to cover hyperelasticity, is NOT inert: the solver
+            ! calls that conversion over the buffer region as well, where s_hyperelastic_rmt_stress_update's window does not
+            ! reach, so there the stress rows would keep what the conversion left and the reconstruction would read it.
+            if (hyperelasticity) then
+                allocate (hyper_wrt_save(0:m,0:n,0:p,eqn_idx%E:eqn_idx%Binvdiag%end))
+                do i = eqn_idx%E, eqn_idx%Binvdiag%end
+                    hyper_wrt_save(:,:,:,i) = q_prim_vf(i)%sf(0:m,0:n,0:p)
+                end do
+                call s_hyperelastic_stress_from_reference_map(q_prim_vf, idwint, subtract_strain_energy=.true.)
             end if
         end if
 
@@ -852,6 +876,13 @@ contains
                     close (2)
                 end do
             end if
+        end if
+
+        if (allocated(hyper_wrt_save)) then
+            do i = eqn_idx%E, eqn_idx%Binvdiag%end
+                q_prim_vf(i)%sf(0:m,0:n,0:p) = hyper_wrt_save(:,:,:,i)
+            end do
+            deallocate (hyper_wrt_save)
         end if
 
     end subroutine s_write_serial_data_files

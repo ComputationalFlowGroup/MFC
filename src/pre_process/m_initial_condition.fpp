@@ -16,6 +16,7 @@ module m_initial_condition
     use m_chemistry
     use m_eos, only: f_mixture_temperature
     use m_boundary_conditions
+    use m_hyperelastic_core, only: s_hyperelastic_stress_from_reference_map
 
     implicit none
 
@@ -168,6 +169,14 @@ contains
             call s_elliptic_smoothing(ic%q_prim_vf, ic%bc_type)
             if (heat_conduction) call s_compute_T_heat_conduction(ic%q_T_sf, ic%q_prim_vf, idwint)
         end if
+
+        ! Hyperelasticity: the Cauchy stress and the elastic strain energy are slaved to the reference map, so they are not
+        ! patch inputs -- they are computed from the xi the patches have just laid down. This runs before the conversion because
+        ! s_convert_primitive_to_conservative_variables is what turns the stress rows into rho*tau and adds W to rho*E. Left
+        ! out, the t = 0 files carry no stress and an energy short of W, so the simulation's first step inverts a pressure
+        ! W/gamma below the one the case file asked for -- harmless for an undeformed start (W = 0), but wrong for any
+        ! initial condition that puts the material out of equilibrium.
+        if (hyperelasticity) call s_hyperelastic_stress_from_reference_map(ic%q_prim_vf, idwint)
 
         call s_convert_primitive_to_conservative_variables(ic%q_prim_vf, ic%q_cons_vf)
 

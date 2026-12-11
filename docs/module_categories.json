@@ -36,6 +36,7 @@
             "m_qbmm",
             "m_hypoelastic",
             "m_hyperelastic",
+            "m_hyperelastic_core",
             "m_graded",
             "m_phase_change",
             "m_latent_heat_reservoir",

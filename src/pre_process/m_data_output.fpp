@@ -202,9 +202,10 @@ contains
                         else if (rmt .and. (i >= eqn_idx%xi%beg) .and. (i <= eqn_idx%xi%end)) then  ! xi
                             write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)/rho
                         else if (hyperelasticity .and. (i >= eqn_idx%elastic_W) .and. (i <= eqn_idx%Binvdiag%end)) then
-                            ! W, tr(B), J, tr(B^-1) and the B / B^-1 diagonals: m_hyperelastic recomputes these each
-                            ! step and carries them unscaled, so the conserved slot already holds the value
-                            write (2, FMT) x_cb(j), q_cons_vf(i)%sf(j, 0, 0)
+                            ! W, tr(B), J, tr(B^-1) and the B / B^-1 diagonals: primitive-only slots, with no conserved
+                            ! counterpart that any conversion fills, so they are read from the primitive array itself
+                            ! (m_hyperelastic_core.fpp's driver wrote them from the reference map before the conversion)
+                            write (2, FMT) x_cb(j), q_prim_vf(i)%sf(j, 0, 0)
                         else if (i == eqn_idx%lambda) then  ! Lambda, scaled by the reacting liquid's partial density
                             write (2, FMT) x_cb(j), max(0._wp, q_cons_vf(i)%sf(j, 0, 0)/max(q_cons_vf(eqn_idx%cont%beg)%sf(j, 0, &
                                    & 0), verysmall))
@@ -217,6 +218,10 @@ contains
                             call s_compute_pressure(q_cons_vf(eqn_idx%E)%sf(j, 0, 0), q_cons_vf(eqn_idx%alf)%sf(j, 0, 0), &
                                                     & 0.5_wp*(q_cons_vf(eqn_idx%mom%beg)%sf(j, 0, 0)**2._wp)/rho, pi_inf, gamma, &
                                                     & rho, qv, rhoYks, pres, T, pres_mag=pres_mag)
+
+                            ! The conserved energy carries the strain energy, so take it out to print the fluid pressure
+                            if (hyperelasticity) pres = pres - q_prim_vf(eqn_idx%elastic_W)%sf(j, 0, 0)/gamma
+
                             write (2, FMT) x_cb(j), pres
                         else if (mhd) then
                             if (i == eqn_idx%mom%beg + 1) then  ! v
