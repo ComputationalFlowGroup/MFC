@@ -29,7 +29,15 @@ module m_boundary_primitives
     real(wp), dimension(3) :: bc_vel_ramp = 1._wp
     $:GPU_DECLARE(create='[bc_vel_ramp]')
 
-    public :: f_vel_ramp, bc_vel_ramp, bc_wall_swirl_p
+    !> The reference map's ghost rule (f_rmt_ghost) carries the DISPLACEMENT xi - x across a boundary, so it needs the ghost cell's
+    !! own coordinate from x/y/z_cc and it is only correct for a primitive xi. Set, like bc_wall_swirl_p, where the ghosts hold
+    !! primitive variables -- which is the simulation alone. pre_process fills the ghosts of the CONSERVED array (rho*xi, which the
+    !! displacement rule does not apply to) and allocates its coordinate arrays over the interior only, so x_cc(-j) there is a read
+    !! past the allocation; its ghost xi keeps the plain copy instead, as it did before the rule existed.
+    logical :: bc_rmt_displacement = .false.
+    $:GPU_DECLARE(create='[bc_rmt_displacement]')
+
+    public :: f_vel_ramp, bc_vel_ramp, bc_wall_swirl_p, bc_rmt_displacement
 
 contains
 
@@ -89,7 +97,7 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(0, k, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(0, k, l), x_cc(-j), &
                                   & x_cc(0), 1._wp)
@@ -106,7 +114,7 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(m, k, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m, k, l), &
                                   & x_cc(m + j), x_cc(m), 1._wp)
@@ -125,7 +133,7 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, 0, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, 0, l), &
                                   & y_cc(-j), y_cc(0), 1._wp)
@@ -143,7 +151,7 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, n, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n, l), &
                                   & y_cc(n + j), y_cc(n), 1._wp)
@@ -162,7 +170,7 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, 0)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, 0), z_cc(-j), &
                                   & z_cc(0), 1._wp)
@@ -179,7 +187,7 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, p)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p), &
                                   & z_cc(p + j), z_cc(p), 1._wp)
@@ -230,7 +238,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         ! Reference map's x-component flips across an x-normal boundary, like velocity's normal component
                         q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), x_cc(-j), &
                                   & x_cc(j - 1), -1._wp)
@@ -270,7 +278,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
                                   & x_cc(m + j), x_cc(m - (j - 1)), -1._wp)
                     end if
@@ -310,7 +318,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, l), &
                                   & y_cc(-j), y_cc(j - 1), -1._wp)
                     end if
@@ -356,7 +364,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, &
                                   & n - (j - 1), l), y_cc(n + j), y_cc(n - (j - 1)), -1._wp)
                     end if
@@ -397,7 +405,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), z_cc(-j), &
                                   & z_cc(j - 1), -1._wp)
                     end if
@@ -436,7 +444,7 @@ contains
                         end do
                     end if
 
-                    if (rmt) then
+                    if (rmt .and. bc_rmt_displacement) then
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
                                   & z_cc(p + j), z_cc(p - (j - 1)), -1._wp)
                     end if
@@ -475,7 +483,7 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(m - (j - 1), k, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
                                   & x_cc(-j), x_cc(m - (j - 1)), 1._wp)
@@ -504,7 +512,7 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(j - 1, k, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), &
                                   & x_cc(m + j), x_cc(j - 1), 1._wp)
@@ -535,7 +543,7 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, n - (j - 1), l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n - (j - 1), &
                                   & l), y_cc(-j), y_cc(n - (j - 1)), 1._wp)
@@ -564,7 +572,7 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, j - 1, l)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, &
                                   & l), y_cc(n + j), y_cc(j - 1), 1._wp)
@@ -595,7 +603,7 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, p - (j - 1))
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
                                   & z_cc(-j), z_cc(p - (j - 1)), 1._wp)
@@ -624,7 +632,7 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, j - 1)
                     end do
                 end do
-                if (rmt) then
+                if (rmt .and. bc_rmt_displacement) then
                     do j = 1, buff_size
                         q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), &
                                   & z_cc(p + j), z_cc(j - 1), 1._wp)

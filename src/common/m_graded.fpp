@@ -134,7 +134,12 @@ contains
             ry = xi_y - graded_beg_arr(2, fluid_idx)
             rz = xi_z - graded_beg_arr(3, fluid_idx)
 
-            denom = dx*dx + dy*dy + dz*dz
+            ! Floored, not merely non-zero by validation: the validator compares graded_beg_loc against
+            ! graded_end_loc over the ACTIVE directions only, so a 1D or 2D case whose unused axes carry one
+            ! endpoint and not the other still reaches here, and a case whose two endpoints differ by less than
+            ! the floor makes this quotient overflow. A floored denominator saturates the projection instead,
+            ! which the proj <= 0 / proj >= 1 tests at both call sites already handle.
+            denom = max(dx*dx + dy*dy + dz*dz, verysmall)
 
             proj = (rx*dx + ry*dy + rz*dz)/denom
             ! proj = 0 at graded_beg_loc, proj = 1 at graded_end_loc
@@ -144,8 +149,10 @@ contains
             dy = xi_y - graded_center_arr(2, fluid_idx)
             dz = xi_z - graded_center_arr(3, fluid_idx)
 
-            proj = (sqrt(dx*dx + dy*dy + dz*dz) - graded_r_beg_arr(fluid_idx))/(graded_r_end_arr(fluid_idx) &
-                    & - graded_r_beg_arr(fluid_idx))
+            ! Same floor as the Cartesian denominator above. The validator keeps graded_r_end above graded_r_beg,
+            ! so this only catches a pair separated by less than the floor.
+            proj = (sqrt(dx*dx + dy*dy + dz*dz) - graded_r_beg_arr(fluid_idx))/max(graded_r_end_arr(fluid_idx) &
+                    & - graded_r_beg_arr(fluid_idx), verysmall)
             ! proj = 0 at r_beg, proj = 1 at r_end
         else
             proj = 0._wp

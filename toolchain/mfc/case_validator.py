@@ -681,6 +681,14 @@ class CaseValidator:
 
         self.prohibit(self.get("n", 0) == 0, "igr requires a 2D or 3D case (n > 0); m_igr has no 1D path")
 
+        # m_igr.fpp carries no elastic or reference-map path at all, and the igr branch of s_initialize_modules skips
+        # s_initialize_riemann_solvers_module, which is where Ca_invs_rs, Ca_inv_2s_rs and Res_gs are allocated. The
+        # elastic signal speed (s_compute_elastic_signal_speeds) and the graded viscosity override in
+        # s_compute_cell_state read those arrays from the dt and stability loops, which igr does run, so the
+        # combination faults on an unallocated array instead of quietly computing the wrong physics.
+        for flag in ("hypoelasticity", "hyperelasticity", "rmt", "graded"):
+            self.prohibit(self.get(flag, "F") == "T", f"igr does not support {flag}: m_igr has no elastic or reference-map path")
+
         # m_igr.fpp discards qv (qv_igr), so a nonzero value would be silently dropped from
         # the pressure rather than applied.
         num_fluids = self.get("num_fluids")

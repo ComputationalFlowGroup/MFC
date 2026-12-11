@@ -828,6 +828,35 @@ The validator rejects `weno_Re_flux = T` with `weno_avg = F`. Without the averag
 
 - `hyperelasticity` activates finite-strain elastic stress calculations, as an alternative to `hypoelasticity`'s rate-law treatment (the two cannot be combined). Requires ``rmt = 'T'``, `model_eqns = 2`, `hyper_model` set, and `fd_order` set (1, 2, or 4): the deformation gradient is recovered from the reference map with a finite-difference stencil, and the resulting left Cauchy-Green tensor gives the Cauchy stress. `hyper_model` selects the strain-energy function: [1] Neo-Hookean, \f$\tau = (Ca^{-1}/J) \mathrm{dev}(B)\f$; [2] Mooney-Rivlin, \f$\tau = (1/J)\bigl[Ca^{-1}\,\mathrm{dev}(B) - 2\,Ca^{-1}_2\,\mathrm{dev}(B^{-1})\bigr]\f$ (requires `fluid_pp(i)%%Ca_inv_2`; reduces exactly to Neo-Hookean at `Ca_inv_2 = 0`). Supported with the HLL (`riemann_solver = 1`) and HLLC (`riemann_solver = 2`) Riemann solvers, and not compatible with `cyl_coord`. Both HLL and HLLC carry the graded-property overrides, through the shared per-face builders in `m_riemann_state.fpp`. Works in 1D and 2D as well as 3D: directions beyond num_dims are frozen at an identity stretch (no deformation), the same dimensional-reduction convention `hypoelasticity` already uses. The direct wave speed (`wave_speeds = 1`) accounts for `Ca_inv_2`'s contribution to the tangent stiffness exactly, for any deformation state: the direction-aligned diagonal entries of \f$B\f$ and \f$B^{-1}\f$ are stashed per cell (alongside their traces and \f$J\f$) and read directly at the Riemann interface for whichever direction is being swept, so neither tensor needs reconstructing there. See `misc/hyperelastic_acoustic_tensor.py`'s `mooney_rivlin()` for the derivation. Automatic CFL time stepping (`cfl_const_dt`/`cfl_adap_dt`) is supported: the inviscid time-step bound uses the elastic characteristic speed in each direction rather than the acoustic speed alone, and it is evaluated at the graded shear modulus and Reynolds numbers where the case grades them, so it matches the moduli the fluxes use.
 
+#### Pre-Stressed Initial Conditions (Reference Map) {#pre-stressed-initial-conditions}
+
+With ``rmt = 'T'`` the reference map \f$\boldsymbol{\xi}\f$ is a *position* field: each cell holds the coordinate that its material had in the undeformed configuration. `s_assign_patch_primitive_variables()` (`src/common/m_assign_variables.fpp`) gives every patch the identity map \f$\boldsymbol{\xi} = \mathbf{x}\f$, which is undeformed and stress free.
+
+A pre-stressed initial condition is specified by **overwriting that map**, not by specifying a stress. Everything else follows from it: \f$\mathbf{F} = (\nabla\boldsymbol{\xi})^{-1}\f$, \f$\mathbf{b} = \mathbf{F}\mathbf{F}^T\f$, \f$J = \det\mathbf{F}\f$, the Cauchy stress and the elastic strain energy. There is no input for the stress rows, and setting a patch's `tau_e(i)` under hyperelasticity would be overwritten, because the stress is recomputed from \f$\boldsymbol{\xi}\f$ on every RHS call.
+
+Write the map in a hardcoded patch, selected with `patch_icpp(i)%%hcid`. The hardcoded block runs after the patch's own primitive variables are assigned, so what it writes replaces the identity map. The three files are `src/common/include/1dHardcodedIC.fpp`, `2dHardcodedIC.fpp` and `3dHardcodedIC.fpp`. A uniform stretch \f$\lambda = 1.2\f$ along x, in 1D:
+
+```fortran
+case (300)  ! uniform pre-stretch, lambda = 1.2
+    q_prim_vf(eqn_idx%xi%beg)%sf(i, 0, 0) = x_cc(i)/1.2_wp     ! xi_x
+    ! The three components, in 2D and 3D, are
+    !   q_prim_vf(eqn_idx%xi%beg)        ! xi_x
+    !   q_prim_vf(eqn_idx%xi%beg + 1)    ! xi_y
+    !   q_prim_vf(eqn_idx%xi%end)        ! xi_z
+```
+
+Conditions the map must satisfy:
+
+- **Invertible, with a positive Jacobian.** A cell whose \f$\det(\nabla\boldsymbol{\xi})\f$ is not positive is rejected one cell at a time and keeps the undeformed reference state (\f$\mathbf{b} = \mathbf{I}\f$, no stress, no strain energy), so a folded map shows up as islands of unstressed material rather than as an error.
+- **Resolved by the stencil.** The gradient is a centered finite difference of order `fd_order`, so the map has to vary over several cells; a jump in \f$\boldsymbol{\xi}\f$ between neighbours is differentiated as a near-singular deformation.
+- **Wide enough grid.** A direction needs at least `2*fd_order/2 + 1` interior cells for one full stencil. With fewer, pre_process and post_process leave the whole field undeformed.
+
+`pre_process` then computes the stress rows, the strain energy, \f$J\f$, \f$\mathrm{tr}(\mathbf{b})\f$ and the rest of the wave-speed stash from \f$\boldsymbol{\xi}\f$ (`s_hyperelastic_stress_from_reference_map()` in `src/common/m_hyperelastic_core.fpp`) **before** the conversion to conservative variables. So the restart files hold the stress the deformation implies and a total energy that includes the strain energy, and the written pressure is the pressure the case file asked for. Without that step the first time step reads a pressure short by \f$e^e/\gamma\f$ and starts a spurious wave.
+
+Worked example, to check a build: 1D neo-Hookean, 300 cells over \f$[0, 1]\f$, `fluid_pp(1)%%Ca_inv = 1e5`, `gamma = 0.3`, `pi_inf = 7.8e5`, \f$\rho = 1000\f$, \f$p = 10^6\f$, and the map above. At \f$t = 0\f$ the interior holds \f$J = 1.2\f$, \f$\mathrm{tr}(\mathbf{b}) = 3.44\f$, \f$\tau_{xx} = 2.4444\times10^{4}\f$, \f$e^e = 1.8333\times10^{4}\f$, \f$\rho E = 1.098333\times10^{6}\f$ and \f$p = 10^{6}\f$ exactly.
+
+**The boundaries do not hold a pre-stretch.** The ghost reference map carries the *displacement* \f$\boldsymbol{\xi} - \mathbf{x}\f$ across a boundary (`f_rmt_ghost()` in `src/common/m_boundary_primitives.fpp`), so a ghost cell continues the interior displacement and not the interior stretch. A deformation that reaches the domain edge relaxes there and sends a wave inward. Use periodic boundaries for a uniform pre-stretch, or keep the deformation away from the boundaries.
+
 #### Boundary Condition Patches {#boundary-condition-patches}
 
 | Parameter              | Type    | Description                                                     |

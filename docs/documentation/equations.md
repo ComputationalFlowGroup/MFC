@@ -689,13 +689,23 @@ continuum form, objectivity, and the \f$C_2 = 0\f$ reduction) and
 
 **Hyperelastic energy:**
 
-\f[e^e = G\bigl(I_{\mathbf{b}} - 3\bigr)/2 + C_2\bigl(I\!I_{\mathbf{b}} - 3\bigr), \qquad
+\f[e^e = \frac{G\bigl(I_{\mathbf{b}} - 3\bigr)/2 + C_2\bigl(I\!I_{\mathbf{b}} - 3\bigr)}{J}, \qquad
 I_{\mathbf{b}} = \text{tr}(\mathbf{b}), \quad I\!I_{\mathbf{b}} = \frac{1}{2}\bigl(\text{tr}(\mathbf{b})^2 - \text{tr}(\mathbf{b}^2)\bigr)\f]
 
-(\f$C_2 = 0\f$ for Neo-Hookean, recovering \f$e^e = G(I_{\mathbf{b}}-3)/2\f$.) The pressure and
+(\f$C_2 = 0\f$ for Neo-Hookean, recovering \f$e^e = G(I_{\mathbf{b}}-3)/(2J)\f$.) The strain-energy
+functions themselves are per unit REFERENCE volume; the division by \f$J\f$ puts \f$e^e\f$ per unit
+current volume, which is what the mixture energy \f$\rho E\f$ is measured in. The pressure and
 total energy are corrected by \f$e^e\f$ (divided by \f$\gamma\f$ for the pressure, undivided for
 the energy) after this update, the same way the hypoelastic model above corrects for its own
 elastic energy.
+
+**Initial condition.** The reference map is the input, and the stress follows from it, so a
+deformed (pre-stressed) initial state is given by writing \f$\boldsymbol{\xi}\f$ itself rather than
+a stress. pre_process evaluates the whole constitutive chain from that map before it converts to
+conservative variables, so the \f$t = 0\f$ files carry the stress and the strain energy. See
+@ref pre-stressed-initial-conditions "Pre-Stressed Initial Conditions" in the case guide for
+how to specify one, what the map must satisfy, and why a pre-stretch is not held at a
+non-periodic boundary.
 
 **Direct wave speed (`wave_speeds = 1`, HLL only):** the flat hypoelastic correction
 \f$4G/(3\rho)\f$ is replaced by the finite-strain acoustic-tensor correction

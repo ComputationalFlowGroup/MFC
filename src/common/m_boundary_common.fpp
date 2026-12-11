@@ -45,7 +45,9 @@ contains
         if (present(use_dirichlet_buffers)) dirichlet_from_buffers = use_dirichlet_buffers
         bc_wall_swirl_p = .false.
         if (present(primitive_ghosts)) bc_wall_swirl_p = primitive_ghosts .and. grid_geometry == 3
-        $:GPU_UPDATE(device='[dirichlet_from_buffers, bc_wall_swirl_p]')
+        bc_rmt_displacement = .false.
+        if (present(primitive_ghosts)) bc_rmt_displacement = primitive_ghosts .and. rmt
+        $:GPU_UPDATE(device='[dirichlet_from_buffers, bc_wall_swirl_p, bc_rmt_displacement]')
 
         @:ALLOCATE(bc_buffers(1:3, 1:2))
 

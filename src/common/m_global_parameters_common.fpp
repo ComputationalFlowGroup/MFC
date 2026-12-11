@@ -241,7 +241,13 @@ contains
 
                 ! shear stress index is 2 for 2D and 2,4,5 for 3D. Readers test the whole array
                 ! rather than the first shear_num entries, so unused slots must not be garbage.
+                ! The BC flip count and its index table are zeroed for the same reason, and 1D needs it: the
+                ! symmetry boundary loops `do i = 1, shear_BC_flip_num` over an index table of field numbers,
+                ! and in 1D neither was ever set, so the loop ran an indeterminate number of times over
+                ! indeterminate field indices.
                 shear_indices = 0
+                shear_BC_flip_num = 0
+                shear_BC_flip_indices = 0
                 if (num_dims == 1) then
                     shear_num = 0
                 else if (num_dims == 2) then

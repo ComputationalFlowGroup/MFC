@@ -216,8 +216,8 @@ contains
     !! would need x_cc past it. In the interior proper the result is the simulation's own, cell for cell; in the outermost
     !! fd_number cells per side the simulation instead builds its gradient on f_rmt_ghost's ghost reference map, which holds the
     !! ghost stretch at unity whatever the interior carries, so the two differ there. That difference is a property of the
-    !! reference-map boundary condition, not of this driver. A grid with fewer than 2*fd_number + 1 interior cells per active
-    !! direction has no fully interior cell at all and gets a degenerate (but in-bounds) gradient.
+    !! reference-map boundary condition, not of this driver. A grid with fewer than 2*fd_number + 1 interior cells in any active
+    !! direction cannot centre a single full stencil, and is left at the reference-state defaults.
     impure subroutine s_hyperelastic_stress_from_reference_map(q_prim_vf, bounds, subtract_strain_energy)
 
         type(scalar_field), dimension(sys_size), intent(inout) :: q_prim_vf
@@ -243,6 +243,21 @@ contains
             Ca_invs_loc(j) = fluid_pp(j)%Ca_inv
             Ca_inv_2s_loc(j) = fluid_pp(j)%Ca_inv_2
         end do
+
+        ! A direction needs 2*fd_number + 1 interior cells to centre one full stencil. With fewer, the coefficient routine
+        ! builds an EMPTY interior section, so every coefficient stays undefined, and the clamp below cannot keep the stencil
+        ! inside the interior either. There is no gradient to compute: leave the whole range at the reference-state defaults
+        ! s_hyperelastic_stash_defaults writes (B = I, no stress, no strain energy) and return.
+        if (m < 2*fd_number .or. (n > 0 .and. n < 2*fd_number) .or. (p > 0 .and. p < 2*fd_number)) then
+            do l = bounds(3)%beg, bounds(3)%end
+                do k = bounds(2)%beg, bounds(2)%end
+                    do j = bounds(1)%beg, bounds(1)%end
+                        call s_hyperelastic_stash_defaults(q_prim_vf, j, k, l)
+                    end do
+                end do
+            end do
+            return
+        end if
 
         ! local_buff_size = 0 and an explicit interior section: the coefficients are then built only over
         ! fd_number .. q - fd_number, exactly the cells the clamp below centres a stencil on, and no coordinate outside the
