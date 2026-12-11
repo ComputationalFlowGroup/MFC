@@ -857,6 +857,18 @@ Worked example, to check a build: 1D neo-Hookean, 300 cells over \f$[0, 1]\f$, `
 
 **The boundaries do not hold a pre-stretch.** The ghost reference map carries the *displacement* \f$\boldsymbol{\xi} - \mathbf{x}\f$ across a boundary (`f_rmt_ghost()` in `src/common/m_boundary_primitives.fpp`), so a ghost cell continues the interior displacement and not the interior stretch. A deformation that reaches the domain edge relaxes there and sends a wave inward. Use periodic boundaries for a uniform pre-stretch, or keep the deformation away from the boundaries.
 
+**The ghost rule per boundary condition.** `s_rmt_ghost_fill()` writes the ghost reference map, one rule per boundary-condition family. The component normal to the face follows the displacement; the tangential components are coordinates in the plane of the face.
+
+| Boundary condition (`bc_x%%beg` and the rest) | Ghost reference map |
+| --- | --- |
+| `-1` periodic | The displacement of the cell at the same depth inside the opposite face |
+| `-2` symmetry, `-15` slip wall | Mirrored about the face: the normal component reverses, and the tangential components carry over, so the material slides along the boundary but cannot cross it |
+| `-16` no-slip wall | Held: every component reverses about the face, so the material at the wall does not move |
+| `-3` ghost extrapolation, `-5` to `-12` characteristic, `-17` Dirichlet | The displacement of the boundary cell, carried out flat |
+| `-14` axis | A plain copy, until the axisymmetric rule is worked out; rejected with ``rmt = 'T'`` |
+
+A slip or no-slip wall must be at rest: a non-zero wall velocity (`bc_x%%vb1`, `bc_x%%ve1` and the y and z equivalents) is rejected with ``rmt = 'T'``, because the ghost map holds the material at the wall and carries no wall displacement. A Dirichlet face takes the flat rule and does not read the reference map from the boundary buffers, which hold one state per face: a reference map that is constant across the ghost layers would make \f$\mathbf{F}\f$ singular.
+
 #### Boundary Condition Patches {#boundary-condition-patches}
 
 | Parameter              | Type    | Description                                                     |

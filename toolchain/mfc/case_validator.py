@@ -285,7 +285,8 @@ PHYSICS_DOCS = {
         "explanation": (
             "Both hyperelasticity and graded require rmt = T: the reference map (xi) that both are built on is only "
             "advected when rmt is enabled. Requires the HLL (1) or HLLC (2) Riemann solver: HLLD and LF carry no "
-            "advective flux for xi."
+            "advective flux for xi. Walls (-15, -16) must be at rest, because the ghost reference map carries no wall "
+            "displacement."
         ),
     },
     "check_hyperelasticity": {
@@ -1027,6 +1028,23 @@ class CaseValidator:
 
         for name in self._characteristic_bcs():
             self.prohibit(True, f"Characteristic boundary condition {name} is not compatible with rmt (s_convert_primitive_to_flux_variables does not carry the reference map or its stress)")
+
+        # A slip or no-slip wall mirrors the reference map about the face, which holds the material at the wall. A wall that
+        # moves carries the material with it, so the ghost reference map would have to hold the wall's own displacement, which
+        # is the time integral of the wall velocity and is not stored. Only a wall at rest is served.
+        wall_vel = {"beg": ("vb1", "vb2", "vb3"), "end": ("ve1", "ve2", "ve3")}
+        for d in ("x", "y", "z"):
+            for e in ("beg", "end"):
+                if self.get(f"bc_{d}%{e}") not in (-15, -16):
+                    continue
+                for a in wall_vel[e]:
+                    v = self.get(f"bc_{d}%{a}")
+                    self.prohibit(
+                        v is not None and self._is_numeric(v) and v != 0.0,
+                        f"bc_{d}%{a} = {v} makes bc_{d}%{e} a moving wall, which is not compatible with rmt: the ghost "
+                        f"reference map holds the material at the wall and carries no wall displacement. Use a wall at "
+                        f"rest, or a Dirichlet face (-17) for a prescribed inflow",
+                    )
 
         # s_axis, the 3D cylindrical axis, crosses the axis to the half-turn partner and flat-copies
         # everything from eqn_idx%E up, the reference map included. xi is a position, so its radial

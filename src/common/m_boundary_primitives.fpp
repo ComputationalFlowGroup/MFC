@@ -37,6 +37,15 @@ module m_boundary_primitives
     logical :: bc_rmt_displacement = .false.
     $:GPU_DECLARE(create='[bc_rmt_displacement]')
 
+    !> Ghost rules for the reference map, one per boundary-condition family; see s_rmt_ghost_fill.
+    !> Displacement carried out flat: ghost-cell extrapolation, the characteristic boundaries, whose primitive ghosts take that same
+    !! path, and a Dirichlet face, where a cell-constant reference map would make the deformation gradient singular
+    integer, parameter :: rmt_rule_extrap = 1
+    !> Mirrored about the face: a symmetry plane, and a slip wall, where the material slides along the boundary but cannot cross it
+    integer, parameter :: rmt_rule_mirror = 2
+    integer, parameter :: rmt_rule_wrap = 3   !< Displacement taken from the opposite face: periodic
+    integer, parameter :: rmt_rule_stick = 4  !< Every component held: a no-slip wall at rest, whose material has not moved
+
     public :: f_vel_ramp, bc_vel_ramp, bc_wall_swirl_p, bc_rmt_displacement
 
 contains
@@ -97,12 +106,7 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(0, k, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(0, k, l), x_cc(-j), &
-                                  & x_cc(0), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(-j, k, l) = q_T_sf%sf(0, k, l)
@@ -114,12 +118,7 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(m, k, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m, k, l), &
-                                  & x_cc(m + j), x_cc(m), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(m + j, k, l) = q_T_sf%sf(m, k, l)
@@ -133,12 +132,7 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, 0, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, 0, l), &
-                                  & y_cc(-j), y_cc(0), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_extrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -151,12 +145,7 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, n, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n, l), &
-                                  & y_cc(n + j), y_cc(n), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, n + j, l) = q_T_sf%sf(k, n, l)
@@ -170,12 +159,7 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, 0)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, 0), z_cc(-j), &
-                                  & z_cc(0), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, l, -j) = q_T_sf%sf(k, l, 0)
@@ -187,12 +171,7 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, p)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p), &
-                                  & z_cc(p + j), z_cc(p), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(k, l, p + j) = q_T_sf%sf(k, l, p)
@@ -237,13 +216,9 @@ contains
                                       & i))%sf(j - 1, k, l)
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        ! Reference map's x-component flips across an x-normal boundary, like velocity's normal component
-                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), x_cc(-j), &
-                                  & x_cc(j - 1), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_mirror)
 
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
@@ -277,12 +252,9 @@ contains
                                       & i))%sf(m - (j - 1), k, l)
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
-                                  & x_cc(m + j), x_cc(m - (j - 1)), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_mirror)
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
                         do q = 1, nnode
@@ -317,12 +289,9 @@ contains
                                       & j - 1, l)
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, l), &
-                                  & y_cc(-j), y_cc(j - 1), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_mirror)
 
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
@@ -363,12 +332,9 @@ contains
                                       & i))%sf(k, n - (j - 1), l)
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, &
-                                  & n - (j - 1), l), y_cc(n + j), y_cc(n - (j - 1)), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_mirror)
 
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
@@ -404,12 +370,9 @@ contains
                                       & l, j - 1)
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), z_cc(-j), &
-                                  & z_cc(j - 1), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_mirror)
 
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
@@ -443,12 +406,9 @@ contains
                                       & i))%sf(k, l, p - (j - 1))
                         end do
                     end if
-
-                    if (rmt .and. bc_rmt_displacement) then
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
-                                  & z_cc(p + j), z_cc(p - (j - 1)), -1._wp)
-                    end if
                 end do
+
+                call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_mirror)
 
                 if (qbmm .and. .not. polytropic .and. present(pb_in) .and. present(mv_in)) then
                     do i = 1, nb
@@ -483,12 +443,7 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = q_prim_vf(i)%sf(m - (j - 1), k, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg)%sf(-j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(m - (j - 1), k, l), &
-                                  & x_cc(-j), x_cc(m - (j - 1)), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -512,12 +467,7 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = q_prim_vf(i)%sf(j - 1, k, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg)%sf(m + j, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(j - 1, k, l), &
-                                  & x_cc(m + j), x_cc(j - 1), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -543,12 +493,7 @@ contains
                         q_prim_vf(i)%sf(k, -j, l) = q_prim_vf(i)%sf(k, n - (j - 1), l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, -j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n - (j - 1), &
-                                  & l), y_cc(-j), y_cc(n - (j - 1)), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -572,12 +517,7 @@ contains
                         q_prim_vf(i)%sf(k, n + j, l) = q_prim_vf(i)%sf(k, j - 1, l)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, n + j, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, j - 1, &
-                                  & l), y_cc(n + j), y_cc(j - 1), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -603,12 +543,7 @@ contains
                         q_prim_vf(i)%sf(k, l, -j) = q_prim_vf(i)%sf(k, l, p - (j - 1))
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, -j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, p - (j - 1)), &
-                                  & z_cc(-j), z_cc(p - (j - 1)), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -632,12 +567,7 @@ contains
                         q_prim_vf(i)%sf(k, l, p + j) = q_prim_vf(i)%sf(k, l, j - 1)
                     end do
                 end do
-                if (rmt .and. bc_rmt_displacement) then
-                    do j = 1, buff_size
-                        q_prim_vf(eqn_idx%xi%end)%sf(k, l, p + j) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, j - 1), &
-                                  & z_cc(p + j), z_cc(j - 1), 1._wp)
-                    end do
-                end if
+                call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_wrap)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
@@ -746,6 +676,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_mirror)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_x%isothermal_in) then
@@ -768,6 +699,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_mirror)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_x%isothermal_out) then
@@ -792,6 +724,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_mirror)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_y%isothermal_in) then
@@ -814,6 +747,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_mirror)
 
                 ! The curved wall r = R: extrapolate u_theta/r, so that the shear stress r d(u_theta/r)/dr vanishes there
                 if (grid_geometry == 3) then
@@ -847,6 +781,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_mirror)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_z%isothermal_in) then
@@ -869,6 +804,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_mirror)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_z%isothermal_out) then
@@ -912,6 +848,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_stick)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_x%isothermal_in) then
@@ -938,6 +875,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_stick)
 
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_x%isothermal_out) then
@@ -966,6 +904,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_stick)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_y%isothermal_in) then
                         do j = 1, buff_size
@@ -991,6 +930,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_stick)
                 if (grid_geometry == 3 .and. bc_wall_swirl_p) then
                     do j = 1, buff_size
                         call s_wall_swirl_pressure(q_prim_vf, k, n, l, j)
@@ -1023,6 +963,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_stick)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_z%isothermal_in) then
                         do j = 1, buff_size
@@ -1048,6 +989,7 @@ contains
                         end if
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_stick)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     if (bc_z%isothermal_out) then
                         do j = 1, buff_size
@@ -1086,6 +1028,7 @@ contains
                         q_prim_vf(i)%sf(-j, k, l) = bc_buffers(1, 1)%sf(i, k, l)*f_dir_vel(i, 1)
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, -1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(-j, k, l) = bc_buffers(1, 1)%sf(sys_size + 1, k, l)
@@ -1097,6 +1040,7 @@ contains
                         q_prim_vf(i)%sf(m + j, k, l) = bc_buffers(1, 2)%sf(i, k, l)*f_dir_vel(i, 1)
                     end do
                 end do
+                call s_rmt_ghost_fill(q_prim_vf, 1, 1, k, l, rmt_rule_extrap)
                 if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                     do j = 1, buff_size
                         q_T_sf%sf(m + j, k, l) = bc_buffers(1, 2)%sf(sys_size + 1, k, l)
@@ -1111,6 +1055,7 @@ contains
                             q_prim_vf(i)%sf(k, -j, l) = bc_buffers(2, 1)%sf(k, i, l)*f_dir_vel(i, 2)
                         end do
                     end do
+                    call s_rmt_ghost_fill(q_prim_vf, 2, -1, k, l, rmt_rule_extrap)
                     if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                         do j = 1, buff_size
                             q_T_sf%sf(k, -j, l) = bc_buffers(2, 1)%sf(k, sys_size + 1, l)
@@ -1122,6 +1067,7 @@ contains
                             q_prim_vf(i)%sf(k, n + j, l) = bc_buffers(2, 2)%sf(k, i, l)*f_dir_vel(i, 2)
                         end do
                     end do
+                    call s_rmt_ghost_fill(q_prim_vf, 2, 1, k, l, rmt_rule_extrap)
                     if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                         do j = 1, buff_size
                             q_T_sf%sf(k, n + j, l) = bc_buffers(2, 2)%sf(k, sys_size + 1, l)
@@ -1137,6 +1083,7 @@ contains
                             q_prim_vf(i)%sf(k, l, -j) = bc_buffers(3, 1)%sf(k, l, i)*f_dir_vel(i, 3)
                         end do
                     end do
+                    call s_rmt_ghost_fill(q_prim_vf, 3, -1, k, l, rmt_rule_extrap)
                     if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                         do j = 1, buff_size
                             q_T_sf%sf(k, l, -j) = bc_buffers(3, 1)%sf(k, l, sys_size + 1)
@@ -1148,6 +1095,7 @@ contains
                             q_prim_vf(i)%sf(k, l, p + j) = bc_buffers(3, 2)%sf(k, l, i)*f_dir_vel(i, 3)
                         end do
                     end do
+                    call s_rmt_ghost_fill(q_prim_vf, 3, 1, k, l, rmt_rule_extrap)
                     if ((chemistry .or. heat_conduction) .and. present(q_T_sf)) then
                         do j = 1, buff_size
                             q_T_sf%sf(k, l, p + j) = bc_buffers(3, 2)%sf(k, l, sys_size + 1)
@@ -1325,6 +1273,100 @@ contains
         xi_ghost = coord_ghost + sgn*(xi_src - coord_src)
 
     end function f_rmt_ghost
+
+    !> Ghost value of a reference-map component TANGENTIAL to a boundary. The ghost cell and its source share this coordinate, so
+    !! the displacement rule collapses to three cases. A component the boundary does not hold carries over exactly, and is copied
+    !! rather than rebuilt through f_rmt_ghost, which would lose a bit to the cancellation in coord + (xi - coord). A held one
+    !! reverses about the cell's own coordinate, which sends the tangential displacement to zero at the wall. An undeformed one is
+    !! that coordinate.
+    pure function f_rmt_ghost_tang(xi_src, coord, sgn) result(xi_ghost)
+
+        $:GPU_ROUTINE(function_name='f_rmt_ghost_tang', parallelism='[seq]', cray_inline=True)
+
+        real(wp), intent(in) :: xi_src, coord, sgn
+        real(wp)             :: xi_ghost
+
+        if (sgn > 0._wp) then
+            xi_ghost = xi_src
+        else
+            xi_ghost = coord + sgn*(xi_src - coord)
+        end if
+
+    end function f_rmt_ghost_tang
+
+    !> Fill the reference map's ghost cells along one boundary face, by the rule that boundary condition implies.
+    !!
+    !! One routine for every boundary condition, because the rule splits only two ways. The component NORMAL to the face follows
+    !! the displacement rule f_rmt_ghost states, with a sign: it reverses wherever the material cannot cross the face. The
+    !! TANGENTIAL components are coordinates in the plane of the face, so they carry over unchanged unless the boundary holds the
+    !! material there, in which case they reverse too. Those two signs, and which cell is the source, are the whole difference
+    !! between a symmetry plane, a periodic seam, an outflow, a slip wall, a no-slip wall and a Dirichlet face.
+    !!
+    !! A Dirichlet face takes the flat rule, not the prescribed buffer value: the buffers hold one state per face, so a reference
+    !! map read from them would be constant across the ghost layers and the deformation gradient there would be singular.
+    !!
+    !! Gated on bc_rmt_displacement, so it does nothing where the ghosts hold conservative variables or the coordinate arrays
+    !! stop at the interior. The axis (BC_AXIS) is not served here: its ghost reference map keeps the plain copy until the
+    !! axisymmetric rule is worked out.
+    subroutine s_rmt_ghost_fill(q_prim_vf, bc_dir, bc_loc, k, l, rule)
+
+        $:GPU_ROUTINE(function_name='s_rmt_ghost_fill', parallelism='[seq]', cray_inline=True)
+
+        type(scalar_field), dimension(sys_size), intent(inout) :: q_prim_vf
+        integer, intent(in)                                    :: bc_dir, bc_loc, k, l, rule
+        integer                                                :: j, g, src, q
+        real(wp)                                               :: sgn_n, sgn_t
+
+        if (.not. (rmt .and. bc_rmt_displacement)) return
+
+        sgn_n = 1._wp; sgn_t = 1._wp
+        if (rule == rmt_rule_mirror) sgn_n = -1._wp
+        if (rule == rmt_rule_stick) then
+            sgn_n = -1._wp; sgn_t = -1._wp
+        end if
+
+        q = m
+        if (bc_dir == 2) q = n
+        if (bc_dir == 3) q = p
+
+        do j = 1, buff_size
+            ! The source cell: the boundary cell itself where the displacement is carried out flat, its mirror image where the
+            ! rule reflects, and the cell the same depth inside the OPPOSITE face where it wraps.
+            if (bc_loc == -1) then
+                g = -j
+                src = j - 1
+                if (rule == rmt_rule_extrap) src = 0
+                if (rule == rmt_rule_wrap) src = q - (j - 1)
+            else
+                g = q + j
+                src = q - (j - 1)
+                if (rule == rmt_rule_extrap) src = q
+                if (rule == rmt_rule_wrap) src = j - 1
+            end if
+
+            if (bc_dir == 1) then
+                q_prim_vf(eqn_idx%xi%beg)%sf(g, k, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg)%sf(src, k, l), x_cc(g), x_cc(src), &
+                          & sgn_n)
+                if (num_dims > 1) q_prim_vf(eqn_idx%xi%beg + 1)%sf(g, k, &
+                    & l) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%beg + 1)%sf(src, k, l), y_cc(k), sgn_t)
+                if (num_dims > 2) q_prim_vf(eqn_idx%xi%end)%sf(g, k, l) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%end)%sf(src, k, &
+                    & l), z_cc(l), sgn_t)
+            else if (bc_dir == 2) then
+                q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, g, l) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, src, l), y_cc(g), &
+                          & y_cc(src), sgn_n)
+                q_prim_vf(eqn_idx%xi%beg)%sf(k, g, l) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%beg)%sf(k, src, l), x_cc(k), sgn_t)
+                if (num_dims > 2) q_prim_vf(eqn_idx%xi%end)%sf(k, g, l) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%end)%sf(k, src, &
+                    & l), z_cc(l), sgn_t)
+            else
+                q_prim_vf(eqn_idx%xi%end)%sf(k, l, g) = f_rmt_ghost(q_prim_vf(eqn_idx%xi%end)%sf(k, l, src), z_cc(g), z_cc(src), &
+                          & sgn_n)
+                q_prim_vf(eqn_idx%xi%beg)%sf(k, l, g) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%beg)%sf(k, l, src), x_cc(k), sgn_t)
+                q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, l, g) = f_rmt_ghost_tang(q_prim_vf(eqn_idx%xi%beg + 1)%sf(k, l, src), &
+                          & y_cc(l), sgn_t)
+            end if
+        end do
+
+    end subroutine s_rmt_ghost_fill
 
     subroutine s_mirror_into_ghost_cells(sf, bc_dir, bc_loc, k, l, sgn, off)
 

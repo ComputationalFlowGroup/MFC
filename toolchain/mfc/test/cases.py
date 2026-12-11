@@ -3403,6 +3403,15 @@ def list_cases() -> typing.List[TestCaseBuilder]:
                 if hyper_model == 1:
                     # The pressure-based estimate shares a_L/a_R with the direct one, so one case covers it.
                     cases.append(define_case_d(stack, "wave_speeds=2", {"wave_speeds": 2}))
+                    # One case per reference-map ghost rule: the mirror about the face that a symmetry plane and a
+                    # slip wall share, and the hold that a no-slip wall at rest applies. The flat rule (-3) is
+                    # already under every other case here, and the periodic one under the transport cases.
+                    cases.append(define_case_d(stack, "symmetry", {"bc_x%beg": -2}))
+                    cases.append(define_case_d(stack, "slip wall", {"bc_x%beg": -15}))
+                    cases.append(define_case_d(stack, "no-slip wall", {"bc_x%beg": -16}))
+            if ndims == 2 and hyper_model == 1:
+                # The tangential components take a kernel of their own, which only a face that has a tangent reaches.
+                cases.append(define_case_d(stack, "slip wall in y", {"bc_y%beg": -15}))
             stack.pop()
 
     def alter_graded_Ca_inv(dim_info):
