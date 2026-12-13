@@ -867,6 +867,8 @@ Worked example, to check a build: 1D neo-Hookean, 300 cells over \f$[0, 1]\f$, `
 | `-3` ghost extrapolation, `-5` to `-12` characteristic, `-17` Dirichlet | The displacement of the boundary cell, carried out flat |
 | `-14` axis | A plain copy, until the axisymmetric rule is worked out; rejected with ``rmt = 'T'`` |
 
+The characteristic boundaries (`-5` to `-12`) take the flat rule for their primitive ghosts, but they are **rejected** with ``rmt = 'T'``. `m_cbc.fpp` builds three eigenvalues, \f$u - c\f$, \f$u\f$ and \f$u + c\f$, and carries no elastic wave family, so its boundary would be non-reflecting for sound and fully reflecting for shear. The stress is a function of \f$\nabla\boldsymbol{\xi}\f$, which a one-point closure cannot give a rate for, and the same gap applies to the energy row, which carries the strain energy. Use a longer domain or a damping region for an elastic problem that must not reflect.
+
 A slip or no-slip wall must be at rest: a non-zero wall velocity (`bc_x%%vb1`, `bc_x%%ve1` and the y and z equivalents) is rejected with ``rmt = 'T'``, because the ghost map holds the material at the wall and carries no wall displacement. A Dirichlet face takes the flat rule and does not read the reference map from the boundary buffers, which hold one state per face: a reference map that is constant across the ghost layers would make \f$\mathbf{F}\f$ singular.
 
 #### Boundary Condition Patches {#boundary-condition-patches}

@@ -1026,8 +1026,25 @@ class CaseValidator:
             "rmt requires the HLL (1) or HLLC (2) Riemann solver; HLLD and LF carry no advective flux for the reference map, " "so xi would stay at its initial value while the material moved",
         )
 
+        # Every characteristic boundary is rejected with rmt, not only the hyperelastic ones. Three separate gaps, any one of
+        # which is enough:
+        #   1. m_cbc builds three eigenvalues (u-c, u, u+c). An elastic medium has its own wave families, whose speeds the
+        #      hyperelastic Riemann solver already uses. A LODI closure that omits them is non-reflecting for sound and fully
+        #      reflecting for shear, which looks correct and is not.
+        #   2. The stress is a function of grad(xi), so a rate for xi at the face gives no rate for the stress. That needs
+        #      d(grad xi)/dt, which a one-point closure does not have. The same gap closes the energy row, which carries the
+        #      strain energy.
+        #   3. s_convert_primitive_to_flux_variables, which the characteristic conditions build their boundary flux from,
+        #      writes neither the reference map nor the stress. flux_cbc_index stops at the advection band, below which the
+        #      stress and xi rows both sit, so they are not even reshaped.
+        # rmt alone transports a field nothing reads, and graded feeds the elastic stress, so neither is worth a partial fix.
         for name in self._characteristic_bcs():
-            self.prohibit(True, f"Characteristic boundary condition {name} is not compatible with rmt (s_convert_primitive_to_flux_variables does not carry the reference map or its stress)")
+            self.prohibit(
+                True,
+                f"Characteristic boundary condition {name} is not compatible with rmt: m_cbc carries no elastic wave family, "
+                f"and the stress depends on grad(xi), which a one-point LODI closure cannot rate. Use a longer domain or a "
+                f"damping region instead",
+            )
 
         # A slip or no-slip wall mirrors the reference map about the face, which holds the material at the wall. A wall that
         # moves carries the material with it, so the ghost reference map would have to hold the wall's own displacement, which
