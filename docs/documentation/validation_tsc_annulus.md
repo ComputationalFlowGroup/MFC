@@ -14,26 +14,26 @@ written) with the triangular-shaped-cloud weights (`ib_ip_interp = 2`; the kerne
 
 | Item | Value |
 | :--- | :--- |
-| Geometry | inner circle \f$R = 1\f$ (`geometry = 2`), outer flat ring (`geometry = 5`, `ring.stl`, 1024 segments) with inner edge \f$r_2 = 2R\f$; both static |
-| Gas | quiescent ideal gas, \f$\gamma = 1.4\f$, \f$c_v = 1\f$, \f$\rho = 1\f$ at the mean wall temperature, constant `k_therm` = 0.1 (diffusivity 0.1); inviscid |
-| Walls | `thermal_bc = 1`, no slip; \f$T_1 = 2\f$ (inner), \f$T_2 = 3\f$ (outer) |
-| Grid | 10, 20, 40 cells per \f$R\f$, square domain just larger than the ring's inner edge, extrapolation boundaries |
-| Numerics | WENO5, HLLC, SSP-RK3, `fd_order = 2`, fixed \f$\Delta t = \min(0.25\Delta x/c, 0.15\Delta x^2/\alpha)\f$, 8 slowest conduction times \f$\tau = ((r_2 - R)/\pi)^2/\alpha\f$ |
+| Geometry | inner circle $R = 1$ (`geometry = 2`), outer flat ring (`geometry = 5`, `ring.stl`, 1024 segments) with inner edge $r_2 = 2R$; both static |
+| Gas | quiescent ideal gas, $\gamma = 1.4$, $c_v = 1$, $\rho = 1$ at the mean wall temperature, constant `k_therm` = 0.1 (diffusivity 0.1); inviscid |
+| Walls | `thermal_bc = 1`, no slip; $T_1 = 2$ (inner), $T_2 = 3$ (outer) |
+| Grid | 10, 20, 40 cells per $R$, square domain just larger than the ring's inner edge, extrapolation boundaries |
+| Numerics | WENO5, HLLC, SSP-RK3, `fd_order = 2`, fixed $\Delta t = \min(0.25\Delta x/c, 0.15\Delta x^2/\alpha)$, 8 slowest conduction times $\tau = ((r_2 - R)/\pi)^2/\alpha$ |
 | Initial state | the exact profile on 10 concentric constant shells at uniform pressure |
 | Settings | `ib_ip_interp` 1 or 2; every other `ib_*` option at its default |
 
 ## Reference
 
-The reference is exact steady conduction at constant conductivity, \f$T(r) = T_1 + (T_2 - T_1)\ln(r/R)/\ln(r_2/R)\f$, which holds for a gas at rest at
+The reference is exact steady conduction at constant conductivity, $T(r) = T_1 + (T_2 - T_1)\ln(r/R)/\ln(r_2/R)$, which holds for a gas at rest at
 any uniform pressure.
 
 ## Quantities
 
-Errors are (MFC - exact) divided by \f$T_2 - T_1\f$ (`check_annulus.py`).
+Errors are (MFC - exact) divided by $T_2 - T_1$ (`check_annulus.py`).
 
-- **Wall error:** a quadratic least-squares fit of \f$T(s)\f$ through the gas cells \f$0.5\Delta x < s < 3.5\Delta x\f$ (s the distance into the gas), extrapolated to \f$s = 0\f$, minus the wall value.
-- **Gradient error:** \f$dT/dr\f$ of the same fit at the wall, relative to the exact gradient.
-- **Gap error:** relative L2 and maximum error of \f$T\f$ over the gas cells more than \f$0.5\Delta x\f$ from either wall.
+- **Wall error:** a quadratic least-squares fit of $T(s)$ through the gas cells $0.5\Delta x < s < 3.5\Delta x$ (s the distance into the gas), extrapolated to $s = 0$, minus the wall value.
+- **Gradient error:** $dT/dr$ of the same fit at the wall, relative to the exact gradient.
+- **Gap error:** relative L2 and maximum error of $T$ over the gas cells more than $0.5\Delta x$ from either wall.
 
 ## Results
 
@@ -77,6 +77,7 @@ measurement, which gave a whole-gap L2 of 5.1e-2, 2.5e-2, 1.3e-2 for both weight
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_conduction_annulus/case.py -n 1 -- --cells_per_R 20 --interp 2
 python3 examples/2D_ibm_conduction_annulus/check_annulus.py examples/2D_ibm_conduction_annulus
 ```

@@ -19,7 +19,7 @@ changes nothing.
 ## Mechanism
 
 A numpy replica of the scheme reproduces both issues step for step. The replica uses WENO5-JS (or mapped WENO5) on primitive
-variables, HLLC with direct wave speeds, SSP-RK3 and \f$\Delta t = 0.1\,\Delta x\f$ on one octant with symmetry planes
+variables, HLLC with direct wave speeds, SSP-RK3 and $\Delta t = 0.1\,\Delta x$ on one octant with symmetry planes
 through the blast centre.
 
 | Case | Replica | MFC, `face_bound = 0` |
@@ -28,7 +28,7 @@ through the blast centre.
 | 5:1 blast, 128^3, WENO5 | negative face pressure at step 275 | NaN at step 276 (step 280 in #2469) |
 | 10:1 blast, 64^3, mapped WENO5 | negative face pressure at step 180 | NaN at step 181, cell (31, 31, 28) as in #2344 |
 | 10:1 blast, 128^3, WENO5 | negative face pressure at t = 0.284 | NaN by t = 0.31 (#2344) |
-| centre \f$\rho\f$, \f$p\f$ at t = 0.1875 (5:1) | 0.0187, 0.0038 (96^3) | 0.018, 0.0037 (128^3, #2469) |
+| centre $\rho$, $p$ at t = 0.1875 (5:1) | 0.0187, 0.0038 (96^3) | 0.018, 0.0037 (128^3, #2469) |
 
 The 1D spherical reference below gives 0.0163 and 0.0031 at t = 0.1875. The run is accurate up to the collapse. In the
 replica, every cell average stays positive through every RK stage, and the failure is in 3 to 6 face states next to the
@@ -37,39 +37,39 @@ through the collapse.
 
 ## The bounds
 
-For each cell and direction, `face_bound = 2` finds the largest \f$\theta \in [0, 1]\f$ such that both face states
-\f$\bar q + \theta(q_f - \bar q)\f$ (primitive variables) satisfy the following:
+For each cell and direction, `face_bound = 2` finds the largest $\theta \in [0, 1]$ such that both face states
+$\bar q + \theta(q_f - \bar q)$ (primitive variables) satisfy the following:
 
-1. \f$\rho > 0\f$ and \f$p + p_\infty > 0\f$. These conditions are linear in \f$\theta\f$, which gives \f$\theta\f$ in closed
-   form. Since \f$p_\infty\f$ is that of the stiffest fluid, as in `face_bound = 1`, liquid tension is not limited.
-2. \f$(p + p_\infty)/\rho \le 1000 \max(\ldots)\f$ over the cell and its two neighbours along the direction. This condition,
-   which is also linear in \f$\theta\f$, bounds the face sound speed at about 32 times the largest nearby value. Without it,
+1. $\rho > 0$ and $p + p_\infty > 0$. These conditions are linear in $\theta$, which gives $\theta$ in closed
+   form. Since $p_\infty$ is that of the stiffest fluid, as in `face_bound = 1`, liquid tension is not limited.
+2. $(p + p_\infty)/\rho \le 1000 \max(\ldots)$ over the cell and its two neighbours along the direction. This condition,
+   which is also linear in $\theta$, bounds the face sound speed at about 32 times the largest nearby value. Without it,
    a face whose density is scaled down to a tiny floor at finite pressure has an unbounded sound speed for which no fixed
-   \f$\Delta t\f$ keeps the update positive (see the smooth test below).
-3. The conservative interior point \f$\xi = (\bar U - w(U_L + U_R))/(1 - 2w)\f$ has positive density and
-   \f$E - |m|^2/(2\rho) - \Pi_\infty - q_v + \Gamma p_\infty > 0\f$. Here, \f$w\f$ is the Gauss-Lobatto end weight, 1/12 for
-   WENO5 and 1/6 for WENO3, and \f$\theta\f$ is halved until \f$\xi\f$ is admissible. This requirement is the Zhang-Shu
+   $\Delta t$ keeps the update positive (see the smooth test below).
+3. The conservative interior point $\xi = (\bar U - w(U_L + U_R))/(1 - 2w)$ has positive density and
+   $E - |m|^2/(2\rho) - \Pi_\infty - q_v + \Gamma p_\infty > 0$. Here, $w$ is the Gauss-Lobatto end weight, 1/12 for
+   WENO5 and 1/6 for WENO3, and $\theta$ is halved until $\xi$ is admissible. This requirement is the Zhang-Shu
    condition, which makes the forward-Euler update of the cell average a convex combination of positivity-preserving
-   first-order updates. Cell averages then stay positive for \f$\Delta t \sum_d \max(|u_d| + c)/\Delta x_d \le w\f$.
+   first-order updates. Cell averages then stay positive for $\Delta t \sum_d \max(|u_d| + c)/\Delta x_d \le w$.
 
-Volume fractions get their own \f$\theta\f$, which keeps them in \f$[0, 1]\f$. In the 6-equation model, the internal energies
-are scaled with the rest of the state. The bound needs stiffened-gas fluids so that \f$\Gamma\f$, \f$\Pi_\infty\f$ and
-\f$q_v\f$ are linear in the volume fractions. `case_validator.py` rejects state-dependent equations of state, chemistry (use
+Volume fractions get their own $\theta$, which keeps them in $[0, 1]$. In the 6-equation model, the internal energies
+are scaled with the rest of the state. The bound needs stiffened-gas fluids so that $\Gamma$, $\Pi_\infty$ and
+$q_v$ are linear in the volume fractions. `case_validator.py` rejects state-dependent equations of state, chemistry (use
 `face_bound = 1`), bubbles, MHD, elasticity, relativity and IGR.
 
 ## Replica tests of the design (1D, 400 cells unless stated)
 
-The tests use the same scheme with the CFL on the cell states and \f$\theta\f$ as above (labelled "bound"). "Face only" is
+The tests use the same scheme with the CFL on the cell states and $\theta$ as above (labelled "bound"). "Face only" is
 condition 1 alone, as `face_bound = 1` does it. "Fails" means a negative face pressure or density.
 
 | Problem | Unlimited | Face only | Bound |
 | :--- | :--- | :--- | :--- |
 | Leblanc shock tube, CFL 0.3 to 0.7 | fails at step 2 or 3 | completes | completes |
-| Planar Sedov, ambient \f$p = 10^{-12}\f$, CFL 0.3 to 0.7 | fails at step 2 or 3 | completes | completes |
-| 123 problem, \f$u = \pm 2\f$, CFL 0.7 | fails at step 4 | completes | completes |
-| 123 problem, \f$u = \pm 3\f$, CFL 0.6 | fails at step 4 | completes | completes |
-| 123 problem, \f$u = \pm 3\f$, CFL 0.7 | fails | negative cell average at step 4 | negative cell average at step 4 |
-| \f$\rho = 1 + 0.99999 \sin 2\pi x\f$, \f$u = p = 1\f$, 20 cells | fails at step 1 | negative cell average at step 39 | completes |
+| Planar Sedov, ambient $p = 10^{-12}$, CFL 0.3 to 0.7 | fails at step 2 or 3 | completes | completes |
+| 123 problem, $u = \pm 2$, CFL 0.7 | fails at step 4 | completes | completes |
+| 123 problem, $u = \pm 3$, CFL 0.6 | fails at step 4 | completes | completes |
+| 123 problem, $u = \pm 3$, CFL 0.7 | fails | negative cell average at step 4 | negative cell average at step 4 |
+| $\rho = 1 + 0.99999 \sin 2\pi x$, $u = p = 1$, 20 cells | fails at step 1 | negative cell average at step 39 | completes |
 
 The last row of the 123 problem shows the effect of the CFL condition, beyond which no face bound can keep the cell average
 positive. For the smooth near-vacuum sine, the bound is inactive at 80, 160 and 320 cells. The L1 density errors after t =
@@ -97,13 +97,13 @@ GPU-CPU differences are the max-norm difference of the conservative state over i
 <img src="../res/positivity/blast_radial_density.png" style="width: 100%"/>
 
 Density of every cell plotted against radius after the collapse with `face_bound = 2`, compared with a 1D spherical solution
-of the same scheme on 4000 cells (a finite-volume scheme in r with \f$r^2\f$ face areas, reflection at r = 0). The outgoing
+of the same scheme on 4000 cells (a finite-volume scheme in r with $r^2$ face areas, reflection at r = 0). The outgoing
 shock, the contact and the reflected shock agree. The spread at a given r is the 3D grid's departure from spherical
 symmetry.
 
 <img src="../res/positivity/vacuum_collapse_density.png" style="width: 100%"/>
 
-2D collapse, one fluid, 128^2, `face_bound = 2`: \f$\log_{10}\rho\f$ before, at and after the collapse onto the disc centre
+2D collapse, one fluid, 128^2, `face_bound = 2`: $\log_{10}\rho$ before, at and after the collapse onto the disc centre
 (+). `check_collapse.py` passes for all three models. Minimum density and pressure stay positive at every save. Total mass
 and energy are unchanged to 4e-13 until the outer rarefaction arrives at the boundary.
 
@@ -122,13 +122,13 @@ The errors agree to all printed digits. The limiter does not act, since every bo
 
 ## Limits
 
-- The guarantee holds for \f$\Delta t \sum_d \max(|u_d| + c)/\Delta x_d \le w\f$ (1/12 for WENO5). The runs above
+- The guarantee holds for $\Delta t \sum_d \max(|u_d| + c)/\Delta x_d \le w$ (1/12 for WENO5). The runs above
   use larger steps and stay positive. However, a strong enough expansion at a large CFL, such as the 123 problem with
-  \f$u = \pm 3\f$ at CFL 0.7, still produces a negative cell average.
+  $u = \pm 3$ at CFL 0.7, still produces a negative cell average.
 - Of the densities, only the mixture density is bounded. Since each partial density is scaled by the shared theta without a
   floor of its own, the face partial density of a trace fluid can still be slightly negative where the sum is positive. The
   cell averages of the partial densities follow the faces because their equations are conservative.
 - Although volume fractions get their own theta into [0, 1] at the faces, their cell averages also depend on the
-  non-conservative \f$\alpha\,\nabla\cdot u\f$ term, which the bound does not control.
+  non-conservative $\alpha\,\nabla\cdot u$ term, which the bound does not control.
 - Values from `face_bound = 1` and `face_bound = 2` differ only where the extra bounds act. In the 1-fluid 2D collapse, they
   gave the same minima to four digits.

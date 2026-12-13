@@ -74,7 +74,7 @@ In 2D axisymmetric coordinates (`amr_cyl`) the swap also sets `bc_y%%beg`. A blo
 other block gets an interior code, so the axis-row treatments (the hoop source, the viscous stress, the capillary hoop
 term) act on the axis rows of a fine block and nowhere else. The swap recomputes the WENO y-coefficients for each block, since the
 base grid is non-uniform at the axis. Restriction, prolongation, the ghost fill and the reflux weight each child by its volume
-\f$r\,\Delta r\f$ (`f_amr_cyl_child_w`, `f_amr_cyl_child_xi`), and stacked batches are off.
+$r\,\Delta r$ (`f_amr_cyl_child_w`, `f_amr_cyl_child_xi`), and stacked batches are off.
 
 AMR fails closed on physics switches. With `amr = T` the case validator rejects any logical switch set true that
 is not in `AMR_VETTED_FLAGS` (`toolchain/mfc/case_validator.py`). New physics joins that list only after it meets the
@@ -85,6 +85,7 @@ swap contract above and has an AMR test.
 `s_tvd_rk` calls, per RK stage:
 
 ```
+
 s_amr_stage_begin          coarse cons halo for the coarse RHS
 s_compute_rhs              level 0                                           [PH_COARSE]
 s_amr_stage_fine           (lock-step only)
@@ -97,6 +98,7 @@ s_amr_stage_fine           (lock-step only)
 and after the stage loop:
 
 ```
+
 s_amr_subcycle_fine        (subcycled only) each level takes amr_ref_ratio steps of its parent dt/ratio with time-interpolated ghosts,
                            recursively per level; then the registers correct the coarse state
 s_amr_step_fold            restrict each level into its parent, bottom-up, and reflux level>=2 into its parent  [PH_RESTR]
@@ -132,7 +134,7 @@ reconstruction stencil per Runge-Kutta stage and step. Block edges resting on a 
 coarse-fine edges and do not count, so the core reaches the cells next to such a face. The check passes when the core
 differs by less than `--tol` (default `1e-8`).
 
-With `--levels L` the case runs a static hierarchy of `L` levels and the uniform run is `amr_ref_ratio`\f$^L\f$ times
+With `--levels L` the case runs a static hierarchy of `L` levels and the uniform run is `amr_ref_ratio`$^L$ times
 finer. The core is that of the innermost block, at the stencil reach of its level, and outer levels exclude the cells
 within their own reach of their coarse-fine edges. The nested regions are taken from the run's
 `[amr] static block level` lines.

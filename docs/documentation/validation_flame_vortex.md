@@ -11,12 +11,12 @@ A laminar premixed H2/air flame wrapped and pierced by a vortex (the flame-vorte
 | Item | Value |
 | :--- | :--- |
 | Geometry | square (2D) or cube (3D) of side 3.2 mm; transverse directions periodic; slip wall at x = 0 |
-| Gas | stoichiometric H2/air, 1 atm, \f$T_u\f$ = 300 K, `h2o2.yaml` (10 species, 29 reactions), reactions on, mixture-averaged diffusion and conduction, viscous. Cantera \f$S_L\f$ = 2.3315 m/s, thermal thickness 0.33 mm |
+| Gas | stoichiometric H2/air, 1 atm, $T_u$ = 300 K, `h2o2.yaml` (10 species, 29 reactions), reactions on, mixture-averaged diffusion and conduction, viscous. Cantera $S_L$ = 2.3315 m/s, thermal thickness 0.33 mm |
 | Flame | Cantera `FreeFlame` profile (`flame_profile.txt`) in the frame of the unburnt gas (reactants at rest), T = 1200 K at x = 1.8 mm |
-| Vortex | 2D pair: two Lamb-Oseen vortices of circulation \f$\pm 0.05\ \mathrm{m^2/s}\f$, core radius 0.25 mm, centres 0.8 mm apart, y-periodic image sums, cyclostrophic pressure, starting at x = 0.9 mm. 3D ring: radius 0.4 mm, Gaussian core 0.15 mm, circulation 0.022 \f$\mathrm{m^2/s}\f$, velocity from the exact axisymmetric Stokes stream function of the core |
+| Vortex | 2D pair: two Lamb-Oseen vortices of circulation $\pm 0.05\ \mathrm{m^2/s}$, core radius 0.25 mm, centres 0.8 mm apart, y-periodic image sums, cyclostrophic pressure, starting at x = 0.9 mm. 3D ring: radius 0.4 mm, Gaussian core 0.15 mm, circulation 0.022 $\mathrm{m^2/s}$, velocity from the exact axisymmetric Stokes stream function of the core |
 | Boundaries | x = 0 slip wall (`bc_x%%beg = -2`); x = L characteristic subsonic outflow (`bc_x%%end = -8`, `bc_x%%grcbc_out`, `bc_x%%pres_out` = 1 atm) |
 | Numerics | mapped WENO5, HLLC, SSP-RK3, `weno_Re_flux`, split alpha-QSS reactions (2 substeps, adaptive to 16); fixed time step on every grid (2.632e-9 s in 2D, 5e-9 s in 3D), so the first-order split-chemistry error does not change with the grid |
-| Measured | `analyze_fv.py`, `analyze_fv3d.py`: Q = \f$\int \dot q\,dA\f$ (Cantera rates at each cell state), H2O mass, length (2D) or area (3D) of the T = 1200 K isoline; observed order \f$p = \log_2((f_2 - f_1)/(f_3 - f_2))\f$ and Richardson value from three grids |
+| Measured | `analyze_fv.py`, `analyze_fv3d.py`: Q = $\int \dot q\,dA$ (Cantera rates at each cell state), H2O mass, length (2D) or area (3D) of the T = 1200 K isoline; observed order $p = \log_2((f_2 - f_1)/(f_3 - f_2))$ and Richardson value from three grids |
 
 ## 2D vortex pair {#sec-validation-flame-vortex-2d}
 
@@ -55,12 +55,11 @@ The ring case (`examples/3D_flame_vortex_ring`) was run here only at 32^3 cells 
 
 The H2O mass converges at observed order 1.8 to 2.6 and the 256^3 value is within 2e-4 of its Richardson value at every time. The flame area converges at order 2.0 at 70 us, where the flame is most wrinkled. The order is not meaningful at 40 and 100 us because the area is already converged to 1e-5 on 128^3. The instantaneous heat release is not in the asymptotic range on 64^3 (6.6 cells per flame thickness). A flat-flame control (256 x 32 x 32 cells, no ring) gave a displacement speed within 0.05 % of Cantera (earlier). Status: verified by self-convergence in the earlier study, not re-measured on `master`.
 
-
 ## Known limitations {#sec-validation-flame-vortex-limits}
 
 - The `bc_x%%end = -3` extrapolation outflow lets the pressure of this wall-closed domain drift upward by a grid-dependent, first-order amount (upstream excess pressure at 40 us of 1878, 1338, 1030 and 866 Pa at 64 to 512 cells, earlier). This drift makes the convergence of Q and the H2O mass first order. Use `bc_x%%end = -8` with `bc_x%%grcbc_out` for a closed domain with an outlet.
 - The y-period (3.2 mm) is four pair separations. The pair's images strain the whole flame, which makes the consumption speed of the vortex run stretch-affected. The flat strip is the flame-speed check.
-- The split chemistry is first order in the time step (Lie). Its error is the same on all grids here (fixed step) and was 0.05 to 0.1 % in Q at \f$\Delta t\f$ = 1.2e-8 s (earlier, 2D).
+- The split chemistry is first order in the time step (Lie). Its error is the same on all grids here (fixed step) and was 0.05 to 0.1 % in Q at $\Delta t$ = 1.2e-8 s (earlier, 2D).
 - The window consumption speed of the flat strip is 0.9 to 1.0 % below Cantera on every grid (earlier). Since this deficit is converged in the grid, it is the relaxation of the Cantera profile toward MFC's flame within 0.6 flame times, not discretization error (not verified by a longer run).
 - The instantaneous heat release, which is non-monotone in 3D at 40 us, is not in the asymptotic range on 64 cells (6.6 cells per flame thickness).
 - The flat strips are 32 cells wide because MFC needs at least 25 cells per WENO direction.

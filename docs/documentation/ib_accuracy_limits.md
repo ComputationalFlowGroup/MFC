@@ -16,7 +16,7 @@ options named and not repeated on `master`. The options exist on `master` under 
 
 | Quantity | Setup | Order (finest pairs) | Provenance |
 | :--- | :--- | :--- | :--- |
-| Wall temperature, inverse-distance image point (`ib_ip_interp = 1`, the default before TSC) | annulus, exact conduction solution | 0.6 then 1.2 (idw), error 5.0e-3 of \f$T_2-T_1\f$ at 40 cells/R | `master`, @ref validation_tsc_annulus |
+| Wall temperature, inverse-distance image point (`ib_ip_interp = 1`, the default before TSC) | annulus, exact conduction solution | 0.6 then 1.2 (idw), error 5.0e-3 of $T_2-T_1$ at 40 cells/R | `master`, @ref validation_tsc_annulus |
 | Wall temperature, TSC (`ib_ip_interp = 2`) | same | 2.3 then 2.0 (inner wall), 1.1 then 1.0 (outer wall) | `master`, @ref validation_tsc_annulus |
 | Wall velocity, `ib_wall_order = 1` | Taylor-Couette, 10-30 cells/R | about 1 to 2, not monotonic at the outer wall | pre-merge |
 | Wall shear, static curved wall, `ib_wall_order = 1` | same | 0.7 to 1 or worse, 1.4 % error at 30 cells/R | pre-merge |
@@ -24,7 +24,7 @@ options named and not repeated on `master`. The options exist on `master` under 
 | Wall shear, rotating wall, any option | same | below 0.5, plateau near 2 % | pre-merge |
 | Thermal wall gradient (fit through the first cells), inverse distance | annulus, 10-40 cells/R | 0.4 to 1.4 | pre-merge |
 | Thermal wall gradient, TSC | same | 1.4 to 1.6, error about 0.1 % at 40 cells/R | pre-merge |
-| Curved isothermal wall, temperature \f$L_\infty\f$, \f$L_1\f$, total heat, inverse-distance weights | annulus, 600/300 K, 10-80 cells/R | 0.85, 1.1-1.4, 0.9-1.3 between 40 and 80 cells/R | pre-merge, before #2248 |
+| Curved isothermal wall, temperature $L_\infty$, $L_1$, total heat, inverse-distance weights | annulus, 600/300 K, 10-80 cells/R | 0.85, 1.1-1.4, 0.9-1.3 between 40 and 80 cells/R | pre-merge, before #2248 |
 | Flat isothermal wall at 0 degrees to the grid | slab, 10-80 cells per gap | 2.0 in all norms | pre-merge, before #2248 |
 | Flat isothermal wall at 26.6 and 45 degrees | same | 1.6 to 1.75 on average, scattered from grid to grid | pre-merge, before #2248 |
 
@@ -35,7 +35,7 @@ Reading the table:
   second order at 40 cells/R.
 - **A rotating wall keeps a shear error of about 2 % for every option** (rms over angle, 10-30 cells/R, orders below 0.5). Because the wall value there is right to 0.1 % and the
   azimuthal-mean velocity error is 0.05 % of the wall speed, the cause, which remains unexplained, is not an interpolation effect.
-- **Curved isothermal walls**: the max-norm temperature error was first order and the total wall heat was about order 1.3 (0.06 % of \f$T_1-T_2\f$ and 0.01 % of the exact heat at 80
+- **Curved isothermal walls**: the max-norm temperature error was first order and the total wall heat was about order 1.3 (0.06 % of $T_1-T_2$ and 0.01 % of the exact heat at 80
   cells/R). Both orders were measured with inverse-distance weights, before the unbounded mirror temperature of [#2248](https://github.com/MFlowCode/MFC/pull/2248). Neither measurement was
   repeated on `master`.
 - Wall values that look converged do not imply a converged wall flux. Because the wall heat of a closed conduction problem is fixed by conservation and agrees between the two bodies to five
@@ -80,6 +80,7 @@ doubling.
 One command reproduces the two wall-temperature rows and runs the page check (about 9 minutes on one GPU).
 
 ```
+
 python3 examples/2D_ibm_accuracy_limits/order_study.py -- -n 1 --gpu mp
 ```
 
@@ -87,6 +88,7 @@ No script is shipped for the pre-merge tables, which came from analysis tools ti
 with
 
 ```
+
 ./mfc.sh run examples/2D_ibm_conduction_annulus/case.py -n 1 -- --cells_per_R 20 --interp 2
 python3 examples/2D_ibm_conduction_annulus/check_annulus.py examples/2D_ibm_conduction_annulus
 ```
@@ -94,6 +96,7 @@ python3 examples/2D_ibm_conduction_annulus/check_annulus.py examples/2D_ibm_cond
 The Taylor-Couette rows reproduce with
 
 ```
+
 ./mfc.sh run examples/2D_ibm_taylor_couette/case.py -t pre_process simulation -n 1 -- --cells_per_R 20 --ntau 12 --wall_order 2
 python3 examples/2D_ibm_taylor_couette/check_couette.py examples/2D_ibm_taylor_couette
 ```
@@ -102,5 +105,5 @@ Its README measures the wall velocity of `ib_wall_order = 1` and `2` on `master`
 about second order and order 1 converges at 0.5 to 0.9. TSC image points with `ib_visc_compact` bring the near-wall shear to 0.1 % at 40
 cells/R, which is below the 2 % plateau of the pre-merge rows above.
 
-Open items to repeat on `master` are the annulus \f$L_\infty\f$, \f$L_1\f$ and total heat orders with `ib_ip_interp` 1 and 2 at 10 to 80 cells/R. The Taylor-Couette shear with `ib_wall_order` 1
+Open items to repeat on `master` are the annulus $L_\infty$, $L_1$ and total heat orders with `ib_ip_interp` 1 and 2 at 10 to 80 cells/R. The Taylor-Couette shear with `ib_wall_order` 1
 and 2 (and the 40 cells/R abort) is also open.

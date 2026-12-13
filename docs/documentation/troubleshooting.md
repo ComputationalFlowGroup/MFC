@@ -46,6 +46,7 @@ This guide covers debugging tools, common issues, and troubleshooting workflows 
 ### Build Fails?
 
 ```
+
 1. Run with -vv to see full error output
    ./mfc.sh build -vv
 
@@ -63,6 +64,7 @@ This guide covers debugging tools, common issues, and troubleshooting workflows 
 ### Run Fails?
 
 ```
+
 1. Validate your case first:
    ./mfc.sh validate case.py
 
@@ -82,6 +84,7 @@ This guide covers debugging tools, common issues, and troubleshooting workflows 
 ### Test Fails?
 
 ```
+
 1. Run the specific failing test:
    ./mfc.sh test --only <UUID>
 
@@ -233,6 +236,7 @@ This checks for:
 
 **Example output:**
 ```
+
 Errors:
   [red] weno_order=7 but must be one of: [1, 3, 5]
   [red] Unknown parameter 'weno_ordr' - did you mean 'weno_order'?
@@ -309,6 +313,7 @@ Run tests serially for clearer output:
 
 Test outputs are written to:
 ```
+
 build/tests/<UUID>/
 ```
 

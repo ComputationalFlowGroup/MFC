@@ -66,10 +66,10 @@ This table was measured at 3e4c53258 on the CPU with NVHPC 25.11 (four ranks) an
 - **`mpp_lim` must stay off here** ([#2476](https://github.com/MFlowCode/MFC/issues/2476)). For `mpp_lim = T`, which the deck used
   before, the pressure error is 3e-6 at 100 and 200 cells. The error for 50 and 64 cells jumps after 0.4 flow-throughs to 2.5e-3
   p0 (250 Pa; 2.7e-2 p0 with `model_eqns = 2`) in a patch of water cells that hold traces of air. `mpp_lim` clips each volume
-  fraction to [0, 1] and renormalizes the set before it forms the mixture \f$\Gamma\f$ and \f$\Pi_\infty\f$, in the conversion to
-  primitives and on the Riemann-solver face states. Where alpha_air undershoots by \f$\delta\f$, the clip moves the water pressure
-  by about \f$\delta\,\gamma\pi_\infty\f$ = 2.35e9 \f$\delta\f$ Pa because the energy is not changed with them. An undershoot of
-  \f$\delta\f$ = 1e-7 gives the 250 Pa. Without the clip, the volume fractions do undershoot at 50 cells (min alpha_air = -2.7e-5,
+  fraction to [0, 1] and renormalizes the set before it forms the mixture $\Gamma$ and $\Pi_\infty$, in the conversion to
+  primitives and on the Riemann-solver face states. Where alpha_air undershoots by $\delta$, the clip moves the water pressure
+  by about $\delta\,\gamma\pi_\infty$ = 2.35e9 $\delta$ Pa because the energy is not changed with them. An undershoot of
+  $\delta$ = 1e-7 gives the 250 Pa. Without the clip, the volume fractions do undershoot at 50 cells (min alpha_air = -2.7e-5,
   min alpha_water = -3.4e-7, partial densities down to -3.4e-4 kg/m^3; none at 100 and 200 cells). However, the equation of state
   stays consistent with the advected alpha and energy, and the run is stable. `face_bound = 1` (bounds on the face density and p +
   pi_inf, `model_eqns = 2`) does not change the result with or without `mpp_lim`.
@@ -102,6 +102,7 @@ The wave speeds and the evaporated mass are not compared with a reference soluti
 ## Reproduce {#sec-validation-mp-run}
 
 ```
+
 ./mfc.sh run examples/1D_kapilashocktube/case.py -t pre_process simulation post_process -n 1 -- -N 1000
 python3 examples/1D_kapilashocktube/check_riemann.py examples/1D_kapilashocktube --case-args "-N 1000"
 ./mfc.sh run examples/2D_advection/case.py -t pre_process simulation post_process -n 1 -- -N 100

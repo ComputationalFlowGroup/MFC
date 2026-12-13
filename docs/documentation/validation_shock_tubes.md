@@ -17,11 +17,11 @@ converged reference serves to check the shock-entropy-wave interaction of Shu an
 
 | Item | Value |
 | :--- | :--- |
-| Problems | Sod (\cite Sod1978): (1, 0, 1) / (0.125, 0, 0.1), t = 0.2. Lax (\cite Lax1954): (0.445, 0.698, 3.528) / (0.5, 0, 0.571), t = 0.14. 123 (Toro test 2 \cite Toro09): (1, -2, 0.4) / (1, 2, 0.4), t = 0.15. States are (\f$\rho\f$, u, p), \f$\gamma\f$ = 1.4, jump at x = 0.5 on [0, 1] |
+| Problems | Sod (\cite Sod1978): (1, 0, 1) / (0.125, 0, 0.1), t = 0.2. Lax (\cite Lax1954): (0.445, 0.698, 3.528) / (0.5, 0, 0.571), t = 0.14. 123 (Toro test 2 \cite Toro09): (1, -2, 0.4) / (1, 2, 0.4), t = 0.15. States are ($\rho$, u, p), $\gamma$ = 1.4, jump at x = 0.5 on [0, 1] |
 | Boundaries | extrapolation (`bc_x = -3`) at both ends |
-| Numerics | default WENO5-M (`mapped_weno`, `weno_eps` = 1e-40), HLLC, SSP-RK3, fixed \f$\Delta t\f$ at CFL 0.3 on a bound of the signal speed (`examples/1D_sod_convergence/case.py`) |
+| Numerics | default WENO5-M (`mapped_weno`, `weno_eps` = 1e-40), HLLC, SSP-RK3, fixed $\Delta t$ at CFL 0.3 on a bound of the signal speed (`examples/1D_sod_convergence/case.py`) |
 | Reference | exact Riemann solution (Toro chapter 4, `riemann_exact.py`), averaged over each cell with 64 sub-points |
-| Measured | L1 norm \f$\sum_i \vert q_i - q_i^\mathrm{exact}\vert \,\Delta x\f$ of density, velocity and pressure at the final time, by `check_riemann.py` |
+| Measured | L1 norm $\sum_i \vert q_i - q_i^\mathrm{exact}\vert \,\Delta x$ of density, velocity and pressure at the final time, by `check_riemann.py` |
 | Hardware | GNU 13.3, CPU, one rank; the A100 rows below are NVHPC 25.11, OpenACC |
 
 `riemann_exact.py` reproduces the star states of Toro's table 4.2 (Sod: p* = 0.30313, u* = 0.92745; 123: p* = 0.00189, u* = 0).
@@ -42,7 +42,7 @@ The table gives the L1 density error, with the observed order between successive
 
 The order of the L1 error is at most one for a solution with discontinuities, where the shock and the contact are each
 smeared over a few cells. In the 123 problem, which converges more slowly (0.5 to 0.65), the error sits at the centre,
-where the two rarefactions leave a near-vacuum (\f$\rho\f$ = 0.022, p = 0.0019). The density there shows the usual dip
+where the two rarefactions leave a near-vacuum ($\rho$ = 0.022, p = 0.0019). The density there shows the usual dip
 of shock-capturing schemes. The velocity error of this problem is the largest of the three (L1 4.0e-3 at 2048 cells,
 compared to 3.0e-4 for Sod).
 
@@ -71,7 +71,7 @@ at 512 cells and 1.95e-3 at 2048 (2.1 times the WENO5-M error).
 
 ### The examples as shipped
 
-| Example | Cells | t | L1 \f$\rho\f$ | L1 u | L1 p |
+| Example | Cells | t | L1 $\rho$ | L1 u | L1 p |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `1D_sodshocktube` (WENO5-M, HLLC) | 400 | 0.1 | 9.53e-4 | 1.94e-3 | 7.31e-4 |
 | `1D_laxshocktube` (WENO5-M, HLLC) | 201 | 0.14 | 9.08e-3 | 1.26e-2 | 1.34e-2 |
@@ -86,10 +86,10 @@ most 1.4e-9 of the maximum (4e-10 for Sod and Lax, 1e-12 and below for the examp
 
 | Item | Value |
 | :--- | :--- |
-| Problem | a Mach 3 shock running into the density wave \f$\rho = 1 + 0.2\sin 5x\f$ (\cite ShuOsher1989): (3.857, 2.629, 10.333) for x < 1, (\f$1 + 0.2\sin 5x\f$, 0, 1) for x > 1 on [0, 10], t = 1.8, extrapolation boundaries |
+| Problem | a Mach 3 shock running into the density wave $\rho = 1 + 0.2\sin 5x$ (\cite ShuOsher1989): (3.857, 2.629, 10.333) for x < 1, ($1 + 0.2\sin 5x$, 0, 1) for x > 1 on [0, 10], t = 1.8, extrapolation boundaries |
 | Numerics | as in `examples/1D_shuosher_*` (WENO5-JS, -M, -Z, TENO5, TENO7; HLLC, SSP-RK3, 2000 steps at 1001 cells, CFL about 0.4) |
 | Reference | `examples/1D_shuosher_wenoz5` run with `-N 16016` (WENO5-Z, 32032 steps), averaged onto each run's cells |
-| Measured | L1 density error over the domain, and over 5.5 \f$\le\f$ x \f$\le\f$ 7.5 (the steepened entropy waves behind the shock and the shock), by `check_shuosher.py` |
+| Measured | L1 density error over the domain, and over 5.5 $\le$ x $\le$ 7.5 (the steepened entropy waves behind the shock and the shock), by `check_shuosher.py` |
 
 | Example (1001 cells) | L1 domain | L1 waves |
 | :--- | ---: | ---: |
@@ -129,7 +129,7 @@ and WENO5-Z agree to 5e-12 and the 16016-cell reference agrees to 3e-9.
   regularization widens the shock over several cells), and its order of convergence is the same. The 123 problem fails
   with IGR (NaN, also with `igr_pres_lim`).
 - **Shu-Osher examples differ from the textbook problem.** `1D_shuosher_wenojs5`, `-wenom5`, `-wenoz5`, `-teno5` and
-  `-teno7` put the shock at x = 1 on [0, 10], use \f$\sin 5x\f$, and round the left state to three decimals. The
+  `-teno7` put the shock at x = 1 on [0, 10], use $\sin 5x$, and round the left state to three decimals. The
   textbook problem is on [-5, 5] with the shock at x = -4, which shifts the phase of the wave by 0.13 rad.
   `1D_shuosher_old` and `1D_shuosher_analytical` use the textbook domain but a left density of 3.957143 instead of
   3.857143. Because the reference above is for the shipped problem, the comparison is consistent. It is not a comparison
@@ -142,6 +142,7 @@ and WENO5-Z agree to 5e-12 and the 16016-cell reference agrees to 3e-9.
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/1D_sod_convergence/case.py -t pre_process simulation -n 1 -- -N 512 --problem lax
 python3 examples/1D_sod_convergence/check_riemann.py <run 128> <run 256> ... <run 2048>
 ./mfc.sh run examples/1D_shuosher_wenoz5/case.py -t pre_process simulation -n 1 -- -N 16016

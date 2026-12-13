@@ -12,16 +12,16 @@
 | :--- | :--- | :--- |
 | Geometry | two static rectangle walls at y = 0 and y = H = 1, periodic in x | inner circle R = 1 (rotating, `moving_ibm = 1`), outer wall an STL ring at r = 2R (fixed); both no slip |
 | Gas | rho = 1, sound speed 1, constant mu, 1 fluid | same |
-| Drive, regime | body acceleration, peak Mach 0.05, \f$\mathrm{Re} = u_\mathrm{max} H/\nu\f$ = 1 | tip Mach 0.05, \f$\mathrm{Re} = \Omega R^2/\nu\f$ = 10 |
+| Drive, regime | body acceleration, peak Mach 0.05, $\mathrm{Re} = u_\mathrm{max} H/\nu$ = 1 | tip Mach 0.05, $\mathrm{Re} = \Omega R^2/\nu$ = 10 |
 | Run | from rest, 12 slowest viscous times, fixed dt at acoustic CFL 0.3 | same |
 | Grids | 8, 16, 32 cells across the gap; wall on a cell face or 0.37 cell inside it (8, 16) | 10, 20, 40 cells per R, grid centred on the body |
 | Numerics | WENO5, HLLC, SSP-RK3, `fd_order = 4`, `weno_Re_flux = T`, `ib_wall_order` 1 or 2 | same |
 
 ## Reference data
 
-1. Channel: \f$u = g y (H-y)/(2\nu)\f$, \f$u_\text{max} = g H^2/(8\nu)\f$, flow rate \f$g H^3/(12\nu)\f$, wall shear \f$\rho g H/2\f$.
-2. Annulus (incompressible): \f$u_\theta = A r + B/r\f$ with \f$A = -\Omega R^2/(r_2^2-R^2)\f$, \f$B = \Omega R^2 r_2^2/(r_2^2-R^2)\f$. The torque on the inner body per unit depth is \f$-4\pi\mu B\f$ (the outer wall receives \f$+4\pi\mu B\f$).
-3. Compressibility (\f$O(M^2)\f$), viscous heating and the density drift of the immersed boundary are not in the references. The mean density rises over the run, by about 2 % at 10 and 0.4 % at 40 cells per R in an earlier measurement that is not repeated here.
+1. Channel: $u = g y (H-y)/(2\nu)$, $u_\text{max} = g H^2/(8\nu)$, flow rate $g H^3/(12\nu)$, wall shear $\rho g H/2$.
+2. Annulus (incompressible): $u_\theta = A r + B/r$ with $A = -\Omega R^2/(r_2^2-R^2)$, $B = \Omega R^2 r_2^2/(r_2^2-R^2)$. The torque on the inner body per unit depth is $-4\pi\mu B$ (the outer wall receives $+4\pi\mu B$).
+3. Compressibility ($O(M^2)$), viscous heating and the density drift of the immersed boundary are not in the references. The mean density rises over the run, by about 2 % at 10 and 0.4 % at 40 cells per R in an earlier measurement that is not repeated here.
 
 ## Quantities
 
@@ -87,7 +87,7 @@ These runs use the same annulus on `master` at 5c43aa27d, with `ib_wall_order = 
 | 0.01 | 20 | inverse distance, WENO gradient | 1.30e-2 | +4.6e-3 | +2.5e-4 |
 | 0.01 | 20 | TSC, compact gradient | 3.9e-3 | +2.3e-3 | -8.4e-4 |
 
-**Compressible reference.** `ref1d.py` (shipped with the example) solves the axisymmetric compressible Navier-Stokes equations of this case in r from rest to the same time by central finite volumes with no immersed boundary. Its fluid model is that of MFC without chemistry (constant mu, no bulk viscosity, no heat conduction). Viscous heating warms the gas next to the inner wall by 1.2 % at Mach 0.05 (0.04 % at 0.01) and drives a radial velocity of 6e-5 Omega R. The azimuthal velocity then differs from the incompressible profile by 2.7e-5 Omega R (L2, Mach 0.05) and 4e-6 (Mach 0.01). The inner-wall shear at N = 100 changes by 3e-5 relative between the two Mach numbers (3.760e-3 and 3.791e-3, both mostly the shear fit's own O(1/N) error, which decreases to 1.86e-3 and 9.0e-4 at N = 200 and 400). For constant mu, the steady momentum balance gives \f$r^2 \tau_{r\theta}\f$ constant whatever the density and temperature, so that compressibility enters only through that small radial flow.
+**Compressible reference.** `ref1d.py` (shipped with the example) solves the axisymmetric compressible Navier-Stokes equations of this case in r from rest to the same time by central finite volumes with no immersed boundary. Its fluid model is that of MFC without chemistry (constant mu, no bulk viscosity, no heat conduction). Viscous heating warms the gas next to the inner wall by 1.2 % at Mach 0.05 (0.04 % at 0.01) and drives a radial velocity of 6e-5 Omega R. The azimuthal velocity then differs from the incompressible profile by 2.7e-5 Omega R (L2, Mach 0.05) and 4e-6 (Mach 0.01). The inner-wall shear at N = 100 changes by 3e-5 relative between the two Mach numbers (3.760e-3 and 3.791e-3, both mostly the shear fit's own O(1/N) error, which decreases to 1.86e-3 and 9.0e-4 at N = 200 and 400). For constant mu, the steady momentum balance gives $r^2 \tau_{r\theta}$ constant whatever the density and temperature, so that compressibility enters only through that small radial flow.
 
 - Compressibility is not the cause. The change that it makes to the wall shear at Mach 0.05, about 3e-5 relative, is under 0.2 % of the 2 % gap.
 - The floor belongs to the near-wall discretization. For the WENO viscous gradient (`ib_visc_compact = F`), the near-wall cells have a mean shear bias of +0.8 % (+7.6e-3 to +8.8e-3 from 10 to 40 cells per R), whereas the torque from the face fluxes is within 1e-3. The bias is in the one or two cells whose WENO gradient stencil extends to the ghost cells (see `ib_visc_compact`). `ib_visc_compact` removes most of the mean (+1.4e-3 at 10 cells per R), and TSC image points remove most of the point-to-point scatter. The two options combined give 2.6e-3, 3.2e-3 and 1.05e-3 at 10, 20 and 40 cells per R.
@@ -95,7 +95,7 @@ These runs use the same annulus on `master` at 5c43aa27d, with `ib_wall_order = 
 
 ### Rotating inner wall with the optional wall treatments, Mach 0.01
 
-These runs use the same annulus at tip Mach 0.01 and Re = 11 for 4 slowest viscous times from rest, with `ib_wall_order = 1` unless noted. The centripetal ghost pressure of #2169 is always on for a spinning body. `ib_ip_interp = 2` (TSC) and `ib_visc_compact = T` (compact viscous gradients next to a body) were opt-in when these runs were made and are now the defaults. The other rows set `--ip_interp 1 --visc_compact 0`. The shear column is the rms relative error of the inner-wall shear \f$S = r\,d(u_\theta/r)/dr\f$ from local cubic fits at 96 wall points (3.5 to 5 cells). The same fit applied to the exact profile gives 3.2e-3 (20 cells per R) and 9.2e-4 (30). The runs are not fully steady (the velocity changes by 1.7e-3 to 1.9e-3 of Omega R over the last save interval).
+These runs use the same annulus at tip Mach 0.01 and Re = 11 for 4 slowest viscous times from rest, with `ib_wall_order = 1` unless noted. The centripetal ghost pressure of #2169 is always on for a spinning body. `ib_ip_interp = 2` (TSC) and `ib_visc_compact = T` (compact viscous gradients next to a body) were opt-in when these runs were made and are now the defaults. The other rows set `--ip_interp 1 --visc_compact 0`. The shear column is the rms relative error of the inner-wall shear $S = r\,d(u_\theta/r)/dr$ from local cubic fits at 96 wall points (3.5 to 5 cells). The same fit applied to the exact profile gives 3.2e-3 (20 cells per R) and 9.2e-4 (30). The runs are not fully steady (the velocity changes by 1.7e-3 to 1.9e-3 of Omega R over the last save interval).
 
 | Cells per R | Options | L2 / Omega R | Azimuthal mean | Wall speed (fit) | Inner torque | Shear rms |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -110,7 +110,7 @@ These runs use the same annulus at tip Mach 0.01 and Re = 11 for 4 slowest visco
 
 - TSC alone changes nothing here. Compact viscous gradients halve the wall-speed deficit and the shear error. Adding order 2 removes the deficit (0.06 % and 0.03 %) and takes the shear to 0.4 % (20 cells per R) and 0.6 % (30). These shear values agree with the 0.2 to 2 % range measured earlier on a build that already evaluated the wall velocity at the wall point. The shear does not decrease from 20 to 30 cells per R here (3.8e-3 to 6.4e-3). This comparison is not a convergence measurement because the runs are short and not fully steady.
 - The inner torque stays within 1.3 % with order 1 and 0.9 % with order 2. The outer torque is 1.8 to 3.3 % low for every option.
-- Before #2383, `master` evaluated a rotating body's wall velocity at the ghost point instead of the wall point (in `s_compute_ghost_point_velocity`), so that the imposed wall speed was \f$\Omega(R-|\phi|)\f$, not \f$\Omega R\f$. The same runs on that build gave an inner shear of 28 to 47 % for every option, which is why #2383 was made. The numbers above are with #2383.
+- Before #2383, `master` evaluated a rotating body's wall velocity at the ghost point instead of the wall point (in `s_compute_ghost_point_velocity`), so that the imposed wall speed was $\Omega(R-|\phi|)$, not $\Omega R$. The same runs on that build gave an inner shear of 28 to 47 % for every option, which is why #2383 was made. The numbers above are with #2383.
 
 ## Assessment
 
@@ -131,6 +131,7 @@ These runs use the same annulus at tip Mach 0.01 and Re = 11 for 4 slowest visco
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_plane_poiseuille/case.py -t pre_process simulation -n 1 -- --cells 16 --ntau 12 --wall_order 2
 python3 examples/2D_ibm_plane_poiseuille/check_poiseuille.py examples/2D_ibm_plane_poiseuille
 ./mfc.sh run examples/2D_ibm_taylor_couette/case.py -t pre_process simulation -n 1 -- --cells_per_R 20 --ntau 12 --wall_order 2

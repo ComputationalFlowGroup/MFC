@@ -14,12 +14,12 @@ The Sod and conservation checks read the fine data from the serial restart files
 
 | Item | Value |
 | :--- | :--- |
-| Problem | Sod: \f$(\rho, u, p)\f$ = (1, 0, 1) for x < 0.5, (0.125, 0, 0.1) for x > 0.5, \f$\gamma\f$ = 1.4, t = 0.2, outflow ends |
-| Numerics | 5-equation model, one fluid, mapped WENO5, HLLC, SSP-RK3, fixed \f$\Delta t\f$ at CFL 0.4 on the cells that set it (finest level lock-step, base level subcycled) |
-| AMR | 1 or 2 levels at 2:1, `amr_regrid_int` 2 (subcycled) or \f$2 \cdot 2^L\f$ (lock-step), `amr_tag_eps = 0.05` (shock and contact tagged, rarefaction not), `amr_buf = 8` (derived `amr_snap` 2 with one level, 0 with two), `amr_max_grid_size = N`, linear ghost fill |
+| Problem | Sod: $(\rho, u, p)$ = (1, 0, 1) for x < 0.5, (0.125, 0, 0.1) for x > 0.5, $\gamma$ = 1.4, t = 0.2, outflow ends |
+| Numerics | 5-equation model, one fluid, mapped WENO5, HLLC, SSP-RK3, fixed $\Delta t$ at CFL 0.4 on the cells that set it (finest level lock-step, base level subcycled) |
+| AMR | 1 or 2 levels at 2:1, `amr_regrid_int` 2 (subcycled) or $2 \cdot 2^L$ (lock-step), `amr_tag_eps = 0.05` (shock and contact tagged, rarefaction not), `amr_buf = 8` (derived `amr_snap` 2 with one level, 0 with two), `amr_max_grid_size = N`, linear ghost fill |
 | Compared | AMR on base N; uniform N; uniform at the finest AMR spacing (2N, 4N); N = 100, 200, 400 |
-| Reference | exact Riemann solution (pressure function and Newton iteration, \cite Toro09 ch. 4), computed in `check_sod.py`: \f$p^*\f$ = 0.30313, \f$u^*\f$ = 0.92745, contact at 0.68549, shock at 0.85043 |
-| Measured | on the composite grid (finest level covering each point): \f$L_1 = \sum_i \vert\rho_i - \bar\rho_i^{exact}\vert\,\Delta x_i\f$ with the exact cell average, and the contact and shock positions (where \f$\rho\f$ crosses the middle of its exact jump), by `check_sod.py` |
+| Reference | exact Riemann solution (pressure function and Newton iteration, \cite Toro09 ch. 4), computed in `check_sod.py`: $p^*$ = 0.30313, $u^*$ = 0.92745, contact at 0.68549, shock at 0.85043 |
+| Measured | on the composite grid (finest level covering each point): $L_1 = \sum_i \vert\rho_i - \bar\rho_i^{exact}\vert\,\Delta x_i$ with the exact cell average, and the contact and shock positions (where $\rho$ crosses the middle of its exact jump), by `check_sod.py` |
 
 L1 density error, and in brackets (AMR - uniform fine)/uniform fine:
 
@@ -49,11 +49,11 @@ Limits: 1D, one problem, the linear ghost fill only (`amr_prolong = 2` is not ru
 
 | Item | Value |
 | :--- | :--- |
-| Problem | periodic unit square; a square of \f$\rho = p = 2\f$ (edges on base faces, side 1/8) in \f$\rho = p = 1\f$, uniform velocity (0.5, 0.25), \f$\gamma\f$ = 1.4, t = 0.4: the contact advects, the pressure jump sends shocks across block edges and the periodic boundaries |
+| Problem | periodic unit square; a square of $\rho = p = 2$ (edges on base faces, side 1/8) in $\rho = p = 1$, uniform velocity (0.5, 0.25), $\gamma$ = 1.4, t = 0.4: the contact advects, the pressure jump sends shocks across block edges and the periodic boundaries |
 | Numerics | 5-equation model, mapped WENO5, HLLC, SSP-RK3, CFL 0.3, 64^2 base |
 | AMR | 2 levels at 2:1, lock-step (684 steps, regrid every 8) and subcycled (172 steps, regrid every 2), `amr_tag_eps = 0.02`, `amr_buf = 4`, up to 52544 refined cells |
 | Reference | totals at t = 0 (pre_process's level-0 data; the square's edges on base faces make it the blocks' starting average too) |
-| Measured | \f$(S(t) - S(0))/S(0)\f$ for mass, both momenta and energy at four saves, summed exactly (`math.fsum`) over level 0; and the gap to the totals over the leaf cells of every level, by `check_conservation.py` |
+| Measured | $(S(t) - S(0))/S(0)$ for mass, both momenta and energy at four saves, summed exactly (`math.fsum`) over level 0; and the gap to the totals over the leaf cells of every level, by `check_conservation.py` |
 
 Level 0 equals the composite grid because `s_amr_step_fold` (`m_amr_stage.fpp`, called at the end of `s_tvd_rk` in `m_time_steppers.fpp`) restricts the fine solution bottom-up into the covered cells at the end of every step. The checker confirms this equality at every save.
 
@@ -69,6 +69,7 @@ Limits: 2D, one rank, one fluid, inviscid, ratio 2, two levels, linear ghost fil
 ### Reproduce {#sec-validation-amr-run}
 
 ```
+
 ./mfc.sh run examples/1D_amr_sod/case.py -t pre_process simulation -n 1 -- -N 200 --levels 2
 python3 examples/1D_amr_sod/check_sod.py examples/1D_amr_sod
 ./mfc.sh run examples/2D_amr_conservation/case.py -t pre_process simulation -n 1 -- --subcycle
@@ -85,13 +86,13 @@ A smooth flow carried through coarse/fine seams has an exact solution only when 
 
 | Item | Value |
 | :--- | :--- |
-| Flow | isentropic vortex \cite Shu1998, \f$\epsilon = 5\f$, \f$\gamma = 1.4\f$, \f$\rho_\infty = p_\infty = 1\f$, carried by \f$u = 1\f$ from \f$x = -3\f$ to \f$x = 3\f$ (\f$t = 6\f$) on a periodic \f$[-10, 10]^2\f$ |
-| Grids | base N = 128, 256, 512, 1024; one 2:1 level. Static: one block over \f$[-1.25, 1.25] \times [-2.5, 2.5]\f$ (3.1 % of the domain), which the vortex enters, crosses and leaves. Regrid: density-jump tags (\f$\epsilon_\text{tag} = 0.006\,\Delta x\f$, down to \f$r \approx 2.5\f$), `amr_buf = 3`, regrid every 10 steps (6.5-9 % of the domain refined) |
+| Flow | isentropic vortex \cite Shu1998, $\epsilon = 5$, $\gamma = 1.4$, $\rho_\infty = p_\infty = 1$, carried by $u = 1$ from $x = -3$ to $x = 3$ ($t = 6$) on a periodic $[-10, 10]^2$ |
+| Grids | base N = 128, 256, 512, 1024; one 2:1 level. Static: one block over $[-1.25, 1.25] \times [-2.5, 2.5]$ (3.1 % of the domain), which the vortex enters, crosses and leaves. Regrid: density-jump tags ($\epsilon_\text{tag} = 0.006\,\Delta x$, down to $r \approx 2.5$), `amr_buf = 3`, regrid every 10 steps (6.5-9 % of the domain refined) |
 | Variants | lock-step and subcycled, `amr_prolong = 1` (linear) and `2` (quartic); uniform runs at N and 2N |
-| Numerics | WENO5 (mapped, \f$\epsilon_W = 10^{-16}\f$), HLLC, SSP-RK3; one fine-level \f$\Delta t\f$ for all runs at a given N (CFL 0.4 on the 2N grid), so they differ only in space |
+| Numerics | WENO5 (mapped, $\epsilon_W = 10^{-16}$), HLLC, SSP-RK3; one fine-level $\Delta t$ for all runs at a given N (CFL 0.4 on the 2N grid), so they differ only in space |
 | Initial data | exact cell averages of the conserved variables on every level (3x3-point Gauss in the patch expressions) |
-| Reference | the initial vortex translated by \f$ut\f$; exact cell averages of \f$\rho\f$ (4x4-point Gauss) |
-| Measured | L1 (area mean) and Linf of \f$\rho\f$ on the composite grid (fine cells where a block covers, level 0 elsewhere) from `restart_data/lustre_<step>.dat` and `lustre_amr_<step>.dat`, by `check_vortex.py` |
+| Reference | the initial vortex translated by $ut$; exact cell averages of $\rho$ (4x4-point Gauss) |
+| Measured | L1 (area mean) and Linf of $\rho$ on the composite grid (fine cells where a block covers, level 0 elsewhere) from `restart_data/lustre_<step>.dat` and `lustre_amr_<step>.dat`, by `check_vortex.py` |
 
 L1 density error and observed order (512 -> 1024):
 
@@ -126,20 +127,21 @@ Linf density error:
 - **The uniform scheme is second order here** in L1 and Linf, also from exact cell averages. The likely cause (not verified) is that MFC reconstructs primitive variables from cell averages of the conserved ones, a reconstruction that is second order when density, velocity and pressure all vary. The 1D tests of the fifth-order rate advect a density wave at constant velocity and pressure. The reference order for the AMR rates is 2, not 5.
 - **Blocks that follow the vortex:** For either fill, L1 converges at 1.94-1.98 with an error 1.3 (quartic) to 1.6 (linear, subcycled) times the uniform 2N error. Linf converges more slowly at N = 1024 (1.1-1.6), and its largest value sits on a seam and is 1.3-2.9 times the uniform 2N value.
 - **Static block:** Since the vortex has crossed the block and sits on level 0 at t = 6, the error is a level-0 error. The L1 and Linf errors, which both converge (L1 at 2.0), are 1.5-1.6 and 1.07-1.4 times the uniform N values, respectively. Lock-step and subcycled agree to two digits.
-- **Found by this check (#2473, fixed in #2482):** The volume fractions were refluxed on their flux alone, without the \f$\alpha\,\nabla\cdot u\f$ source that pairs with it. As a result, a coarse cell next to a block face lost its uniform \f$\alpha\f$ where the velocity varies along the face. The static block then left a density error in the vortex core that did not converge (Linf 1.9e-3 at N = 1024, quartic; L1 at first order). Mass, momentum and energy were conserved throughout.
+- **Found by this check (#2473, fixed in #2482):** The volume fractions were refluxed on their flux alone, without the $\alpha\,\nabla\cdot u$ source that pairs with it. As a result, a coarse cell next to a block face lost its uniform $\alpha$ where the velocity varies along the face. The static block then left a density error in the vortex core that did not converge (Linf 1.9e-3 at N = 1024, quartic; L1 at first order). Mass, momentum and energy were conserved throughout.
 
-Limits: one vortex strength, one flow direction (aligned with the grid), one refinement ratio and one level. Linf on the composite grid compares cells of two sizes. The tag threshold scales with \f$\Delta x\f$ so that the refined region is about the same at every N. However, its edges move by a cell between resolutions, which adds noise to the seam Linf rates.
+Limits: one vortex strength, one flow direction (aligned with the grid), one refinement ratio and one level. Linf on the composite grid compares cells of two sizes. The tag threshold scales with $\Delta x$ so that the refined region is about the same at every N. However, its edges move by a cell between resolutions, which adds noise to the seam Linf rates.
 
 ### Reproduce {#sec-validation-amr-vortex-run}
 
 ```
+
 ./mfc.sh run examples/2D_amr_isentropic_vortex/case.py -t pre_process simulation -n 1 -- --N 512 --mode static --prolong 2
 ./mfc.sh run examples/2D_amr_isentropic_vortex/case.py -t pre_process simulation -n 1 -- --N 512 --mode regrid --prolong 2 --subcycle
 ./mfc.sh run examples/2D_amr_isentropic_vortex/case.py -t pre_process simulation -n 1 -- --N 512 --mode uniform --fine
 python3 examples/2D_amr_isentropic_vortex/check_vortex.py <run directories, increasing N>
 ```
 
-Copy the directory for each run because each run writes next to `case.py`. The 40 runs, each on one MI250X GCD (amdflang, OpenMP offload, double), take 3.6 minutes of one node (8 at a time). The largest run (uniform 2048^2, 4608 steps) takes 140 s. The suite runs 40 steps at N = 64 as `AMR -> 2D -> Example -> isentropic vortex static block` (C409AA2D) and `... regrid subcycle` (D209FD0C, linear fill) as regression guards only. These tests start from the hardcoded vortex `hcid` 283 (\f$\epsilon = 3.5\f$, a different profile from Shu's) so that the default build runs them. For this vortex, the fine blocks start from interpolation instead of their own cell averages. Goldens: MI250X GPU build (amdflang, double, Frontier). The Cray CPU build passes them at the default tolerance.
+Copy the directory for each run because each run writes next to `case.py`. The 40 runs, each on one MI250X GCD (amdflang, OpenMP offload, double), take 3.6 minutes of one node (8 at a time). The largest run (uniform 2048^2, 4608 steps) takes 140 s. The suite runs 40 steps at N = 64 as `AMR -> 2D -> Example -> isentropic vortex static block` (C409AA2D) and `... regrid subcycle` (D209FD0C, linear fill) as regression guards only. These tests start from the hardcoded vortex `hcid` 283 ($\epsilon = 3.5$, a different profile from Shu's) so that the default build runs them. For this vortex, the fine blocks start from interpolation instead of their own cell averages. Goldens: MI250X GPU build (amdflang, double, Frontier). The Cray CPU build passes them at the default tolerance.
 
 ## Sedov-Taylor blast {#sec-validation-amr-sedov}
 
@@ -149,13 +151,13 @@ Through regrids, the blocks follow a strong spherical shock whose radius the sel
 
 | Item | Value |
 | :--- | :--- |
-| Blast | energy \f$E = 1\f$ in a sphere of radius 0.04 at the center of \f$[-0.6, 0.6]^3\f$; \f$\rho_0 = 1\f$, \f$p_0 = 10^{-3}\f$, \f$\gamma = 1.4\f$, extrapolation boundaries; to \f$t = 0.16\f$ (\f$R = 0.50\f$, shock Mach number about 33) |
+| Blast | energy $E = 1$ in a sphere of radius 0.04 at the center of $[-0.6, 0.6]^3$; $\rho_0 = 1$, $p_0 = 10^{-3}$, $\gamma = 1.4$, extrapolation boundaries; to $t = 0.16$ ($R = 0.50$, shock Mach number about 33) |
 | Grids | base 96^3 and 192^3; one 2:1 level, absolute density-jump tags (`amr_tag_abs`, 0.1), `amr_buf = 4`, regrid every 4 steps, lock-step and subcycled; uniform 96^3, 192^3 and 384^3 |
 | Numerics | MUSCL-2 (minmod), HLLC, SSP-RK3, CFL 0.3 (adaptive) |
-| Reference | \f$R = \xi_0 (E t^2/\rho_0)^{1/5}\f$ \cite TaylorBlast1950 \cite Sedov1959 with \f$\xi_0 = 1.0328\f$ for \f$\gamma = 1.4\f$, from the energy integral of the similarity equations (`check_sedov.py` integrates them; \f$\gamma = 5/3\f$ gives 1.1517); post-shock density \f$(\gamma + 1)/(\gamma - 1) = 6\f$ |
-| Measured | per save, on the composite grid: \f$E\f$ from the data (total energy above the ambient), the shell-averaged density in shells one finest cell thick, \f$R\f$ at the outermost half-jump between \f$\rho_0\f$ and the peak, by `check_sedov.py` |
+| Reference | $R = \xi_0 (E t^2/\rho_0)^{1/5}$ \cite TaylorBlast1950 \cite Sedov1959 with $\xi_0 = 1.0328$ for $\gamma = 1.4$, from the energy integral of the similarity equations (`check_sedov.py` integrates them; $\gamma = 5/3$ gives 1.1517); post-shock density $(\gamma + 1)/(\gamma - 1) = 6$ |
+| Measured | per save, on the composite grid: $E$ from the data (total energy above the ambient), the shell-averaged density in shells one finest cell thick, $R$ at the outermost half-jump between $\rho_0$ and the peak, by `check_sedov.py` |
 
-Shock radius error (R - R_exact)/R_exact, with \f$E\f$ measured in each run (0.9908 at 96^3 and 192^3 fine cells, 0.9954 at 384^3):
+Shock radius error (R - R_exact)/R_exact, with $E$ measured in each run (0.9908 at 96^3 and 192^3 fine cells, 0.9954 at 384^3):
 
 | t | R exact | uniform 96^3 | AMR 96^3 lock-step | AMR 96^3 subcycled | uniform 192^3 | AMR 192^3 lock-step | AMR 192^3 subcycled | uniform 384^3 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -165,7 +167,7 @@ Shock radius error (R - R_exact)/R_exact, with \f$E\f$ measured in each run (0.9
 | 0.14 | 0.470 | +2.55 % | +1.35 % | +1.33 % | +1.35 % | +0.72 % | +0.74 % | +0.72 % |
 | 0.16 | 0.495 | +2.50 % | +1.27 % | +1.27 % | +1.26 % | +0.74 % | +0.74 % | +0.73 % |
 
-The peak shell-averaged density over \f$\rho_0\f$ at t = 0.16 is 3.25 (uniform 96^3), 3.97 (AMR 96^3, both; uniform 192^3) and 4.56 (AMR 192^3, both; uniform 384^3), against 6.
+The peak shell-averaged density over $\rho_0$ at t = 0.16 is 3.25 (uniform 96^3), 3.97 (AMR 96^3, both; uniform 192^3) and 4.56 (AMR 192^3, both; uniform 384^3), against 6.
 
 - AMR matches the uniform grid at its fine resolution. For a 96^3 base, the radius is within 0.07 percentage points of uniform 192^3 and the peak density within 0.5 % at every save (lock-step and subcycled). For a 192^3 base, the radius is within 0.03 percentage points of uniform 384^3 (lock-step and subcycled; 0.01 at t = 0.16) and the peak density within 0.2 %.
 - As expected for a captured shock, the radius error decreases at first order with the fine cell size. The errors at t = 0.16 are +2.50 % (96^3), +1.26 % (192^3) and +0.73 % (384^3). The error is positive, with the half-jump of a shock smeared over 2-3 cells lying ahead of the discontinuity.
@@ -173,8 +175,8 @@ The peak shell-averaged density over \f$\rho_0\f$ at t = 0.16 is 3.25 (uniform 9
 
 Limits:
 - **Early times.** The energy sits in a finite sphere (0.04, 3-13 cells) with a staircase surface, which shifts the virtual origin. The first save (t = 0.02, R = 5.4 r0) includes this shift and the startup transient. The patch stair-step loses 0.9 % of the energy at 96^3/192^3 and 0.5 % at 384^3. The reference uses the measured energy.
-- **Counter-pressure.** For \f$p_0 = 10^{-3}\f$, the shock is at Mach 33 at the end (the ratio of \f$\dot R = 0.4 R/t\f$ to \f$c_0 = \sqrt{\gamma p_0/\rho_0}\f$). The effect of ignoring \f$p_0\f$ in the strong-shock solution, of order \f$1/M^2\f$ (about 0.1 %), is not separated from the discretization error here.
-- **Scheme.** For a uniform \f$256^3\f$ octant (no AMR), WENO5 with `mp_weno = T` goes NaN at t = 0.0024 at the collapsing centre in the reflective corner. WENO5 has no positivity safeguard there (#2502, as in #2469). For `face_bound = 1` or `2` (see @ref validation_positivity "Positivity"), the same run advances to t = 0.02. The check uses MUSCL with minmod. The whole sphere is simulated because an octant with symmetry walls cannot be refined at the walls (a block must lie `buff_size` cells inside the domain).
+- **Counter-pressure.** For $p_0 = 10^{-3}$, the shock is at Mach 33 at the end (the ratio of $\dot R = 0.4 R/t$ to $c_0 = \sqrt{\gamma p_0/\rho_0}$). The effect of ignoring $p_0$ in the strong-shock solution, of order $1/M^2$ (about 0.1 %), is not separated from the discretization error here.
+- **Scheme.** For a uniform $256^3$ octant (no AMR), WENO5 with `mp_weno = T` goes NaN at t = 0.0024 at the collapsing centre in the reflective corner. WENO5 has no positivity safeguard there (#2502, as in #2469). For `face_bound = 1` or `2` (see @ref validation_positivity "Positivity"), the same run advances to t = 0.02. The check uses MUSCL with minmod. The whole sphere is simulated because an octant with symmetry walls cannot be refined at the walls (a block must lie `buff_size` cells inside the domain).
 - Save times come from `run_time.inf`, which has four significant digits (0.04 % in R).
 - Only the radius and the peak density are checked. The interior profiles are not compared.
 
@@ -198,6 +200,7 @@ The same blast, with the 384^3 fine resolution reached through two levels from a
 ### Reproduce {#sec-validation-amr-sedov-run}
 
 ```
+
 ./mfc.sh run examples/3D_amr_sedov/case.py -t pre_process simulation -n 1 -- --N 96 --mode amr --subcycle
 ./mfc.sh run examples/3D_amr_sedov/case.py -t pre_process simulation -n 1 -- --N 96 --mode uniform --fine
 ./mfc.sh run examples/3D_amr_sedov/case.py -t pre_process simulation -n 8 -- --N 48 --levels 3 --mode amr --subcycle
@@ -215,10 +218,10 @@ A static AMR block over a body and its near wake must give the drag and shedding
 | Item | Value |
 | :--- | :--- |
 | Body | 2D cylinder, D = 1, no slip, fixed (`patch_ib` geometry 2) |
-| Flow | ideal gas, \f$\gamma\f$ = 1.4, U = 0.2, c = 1 (M = 0.2), Re = 100; a transverse-velocity patch (0.2 U, 2 D x 1 D) behind the body seeds shedding |
+| Flow | ideal gas, $\gamma$ = 1.4, U = 0.2, c = 1 (M = 0.2), Re = 100; a transverse-velocity patch (0.2 U, 2 D x 1 D) behind the body seeds shedding |
 | Domain | [-12 D, 24 D] x [-16 D, 16 D] (3.1 % blockage); Dirichlet inflow (`-17`), extrapolation elsewhere (`-3`) |
 | Grids | uniform 16 and 32 cells/D; AMR: 16 cells/D base and one static 2:1 block over -1.5 D <= x <= 6 D, \|y\| <= 2.5 D (3.3 % of the 32 cells/D grid), lock-step and `amr_subcycle` |
-| Numerics | WENO5-M with `mp_weno`, HLLC, SSP-RK3, `weno_Re_flux`, `fd_order = 2`, fixed \f$\Delta t\f$ at CFL 0.38 on the finest cells (level-0 cells when subcycled), to t = 650 (130 D/U) |
+| Numerics | WENO5-M with `mp_weno`, HLLC, SSP-RK3, `weno_Re_flux`, `fd_order = 2`, fixed $\Delta t$ at CFL 0.38 on the finest cells (level-0 cells when subcycled), to t = 650 (130 D/U) |
 | Reference | Henderson \cite Henderson1995 (Cd 1.35), Park et al. \cite Park1998 (Cd 1.33, St 0.165), Williamson's fit \cite Williamson1989 (St 0.1643); all incompressible and unconfined |
 | Measured | `D/ib_forces.dat` by `check_wake.py`: mean Cd and St = D/(U T), T the mean spacing of the upward zero crossings of Cl, over the whole periods in t = 400-650 (8 periods); an FFT of the window agrees to 0.2 % |
 
@@ -244,6 +247,7 @@ Limits:
 ### Reproduce {#sec-validation-amr-wake-run}
 
 ```
+
 ./mfc.sh run examples/2D_amr_cylinder_wake/case.py -t pre_process simulation -n 1 --gpu
 python3 examples/2D_amr_cylinder_wake/check_wake.py examples/2D_amr_cylinder_wake [<uniform 32 cells/D run>]
 ```

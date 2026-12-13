@@ -26,6 +26,7 @@ To specify a computer, pass the `-c` flag to `./mfc.sh run` like so:
 ```shell
 ./mfc.sh test -j <thread count> -- -c <computer name>
 ```
+
 where `<computer name>` could be `phoenix` or any of the others in the [templates](https://github.com/MFlowCode/MFC/tree/master/toolchain/templates).
 You can create new templates with the appropriate run commands or omit this option.
 The `--` in the above command passes options to the `./mfc.sh run` command that underlies `./mfc.sh test`.

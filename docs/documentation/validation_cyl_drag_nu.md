@@ -18,12 +18,12 @@ with a force that does not use the immersed-boundary code.
 | Item | Value |
 | :--- | :--- |
 | Geometry | 2D cylinder (`patch_ib` geometry 2), centred off the symmetry planes by (dx/3, dx/5) to seed shedding |
-| Flow | M = 0.2, Re_D = 20, 40, 100, 300 K, 1 atm, dry air (`h2o2.yaml`: O2 0.21, N2 0.79 by mole), chemistry on for thermodynamics and mixture-averaged transport, reactions off; constant \f$\mu\f$ from the free stream |
+| Flow | M = 0.2, Re_D = 20, 40, 100, 300 K, 1 atm, dry air (`h2o2.yaml`: O2 0.21, N2 0.79 by mole), chemistry on for thermodynamics and mixture-averaged transport, reactions off; constant $\mu$ from the free stream |
 | Grid | 10 and 20 cells/D, uniform; domain [-15 D, 25 D] x [-16 D, 16 D] (blockage 3.1 %); Re 100: [-8 D, 16 D] x [-8 D, 8 D] (6.25 %) |
 | Boundaries | subsonic characteristic inflow, characteristic outflow holding the free-stream pressure (extrapolation at the outflow lets the far-field pressure creep up), extrapolated lateral faces |
 | Wall | fixed, no slip, `thermal_bc = 1`, Twall = T_inf (drag runs) or 1.1 T_inf (heat runs) |
 | Numerics | WENO5-M, HLLC, SSP-RK3, `weno_Re_flux`, `fd_order = 4`, adaptive step with CFL min(0.5, 0.4 Re/N) and `chem_params%%transport_dt`; `ib_ip_interp = 1`; these runs used `ib_wall_order = 1` and `ib_visc_compact = F`, the defaults then (the Reproduce commands pass `--wall_order 1 --visc_compact 0`; the example now follows the solver defaults 2 and T) |
-| Length | \f$t U/D\f$ = 50 (Re 20, 40), 120 (Re 100); averages over the last 20 % |
+| Length | $t U/D$ = 50 (Re 20, 40), 120 (Re 100); averages over the last 20 % |
 | Hardware | AMD MI300A, OpenMP offload, double precision |
 
 ## Reference data
@@ -35,13 +35,13 @@ with a force that does not use the immersed-boundary code.
 
 ## Quantities
 
-- **Cd_IB**: \f$\langle F_x\rangle/(\tfrac12\rho U^2 D)\f$ from `D/ib_forces.dat`.
+- **Cd_IB**: $\langle F_x\rangle/(\tfrac12\rho U^2 D)$ from `D/ib_forces.dat`.
 - **Cd_CV**: the same coefficient from a steady momentum balance, which drops the unsteady and acoustic terms, on the
   square of half-width 1, 2 or 4 D from the saved fields (`check_cylinder.py`).
 - **L/D**: first u = 0 crossing on the wake centreline behind the rear stagnation point, last save.
 - **St** from the dominant frequency of the lift history (second half of the run).
-- **Nu** = \f$-(Q_\mathrm{hot}-Q_\mathrm{cold})\,D/(\pi D\,k_f\,(T_w-T_\infty))\f$. Here, Q is the heat the body takes
-  (`D/ib_heat.dat`, face fluxes), \f$k_f\f$ is taken at the film temperature and the cold (Tw = T_inf) twin removes the
+- **Nu** = $-(Q_\mathrm{hot}-Q_\mathrm{cold})\,D/(\pi D\,k_f\,(T_w-T_\infty))$. Here, Q is the heat the body takes
+  (`D/ib_heat.dat`, face fluxes), $k_f$ is taken at the film temperature and the cold (Tw = T_inf) twin removes the
   viscous heating of the wall.
 
 ## Results
@@ -55,7 +55,7 @@ with a force that does not use the immersed-boundary code.
 
 Errors of Cd_IB are relative to Dennis and Chang (Re 20: 2.05, Re 40: 1.52).
 
-For Re 100 at 20 cells/D and \f$t U/D\f$ = 120 (smaller domain, Cl amplitude saturated by about 90), the mean Cd_IB is
+For Re 100 at 20 cells/D and $t U/D$ = 120 (smaller domain, Cl amplitude saturated by about 90), the mean Cd_IB is
 1.354 (+0.3 % relative to 1.35, +1.8 % relative to 1.33). Cd_CV is 1.344, 1.332 and 1.302 for 1, 2 and 4 D. The Cl
 amplitude is 0.287 (references 0.332 and 0.339) and St is 0.1668 (+1.5 % relative to Williamson).
 
@@ -95,6 +95,7 @@ Heat transfer, Tw/T_inf = 1.1, 20 cells/D:
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_cylinder_drag_nu/case.py -t pre_process simulation post_process -n 1 --gpu -- \
     --silo --Re 40 --cells_per_D 20 --xu 15 --xd 25 --hy 16 --steps 0 --tstar 50 --wall_order 1 --visc_compact 0
 ./mfc.sh run examples/2D_ibm_cylinder_drag_nu/case.py -t pre_process simulation post_process -n 1 --gpu -- \

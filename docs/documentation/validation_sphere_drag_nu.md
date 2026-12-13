@@ -17,26 +17,26 @@ not use the immersed-boundary code. This check is the 3D companion of the cylind
 | Item | Value |
 | :--- | :--- |
 | Geometry | sphere (`patch_ib` geometry 8) off the symmetry planes by (dx/3, dx/5, dx/7) |
-| Flow | M = 0.2, Re_D = 20 and 100, 300 K, 1 atm, dry air (`h2o2.yaml`: O2 0.21, N2 0.79 by mole), chemistry on for thermodynamics and mixture-averaged transport, reactions off; constant \f$\mu\f$ from the free stream |
+| Flow | M = 0.2, Re_D = 20 and 100, 300 K, 1 atm, dry air (`h2o2.yaml`: O2 0.21, N2 0.79 by mole), chemistry on for thermodynamics and mixture-averaged transport, reactions off; constant $\mu$ from the free stream |
 | Grid | 8 and 12 cells/D, uniform (12 cells/D: 108 x 72 x 72 cells); domain [-3 D, 6 D] x [-3 D, 3 D]^2 (area blockage 2.2 %) |
 | Boundaries | subsonic characteristic inflow, characteristic outflow holding the free-stream pressure, extrapolated lateral faces |
 | Wall | fixed, no slip, `thermal_bc = 1`, Twall = T_inf (drag runs) or 1.1 T_inf (heat runs); `ib_ip_interp = 1`, `ib_wall_order = 1` and `ib_visc_compact = F`, the defaults then (the Reproduce commands pass `--wall_order 1 --visc_compact 0`) |
 | Numerics | WENO5-M, HLLC, SSP-RK3, `weno_Re_flux`, `fd_order = 4`, adaptive step with CFL 0.5 and `chem_params%%transport_dt` |
-| Length | \f$t U/D\f$ = 15 (Re 20) and 20 (Re 100) at 12 cells/D, 12 at 8 cells/D; the force and the heat are constant to 1e-4 over the last saves at 12 cells/D (the 8 cells/D runs stop at 12 and 12.3, where Cd of Re 100 still falls by 0.2 % per two units) |
+| Length | $t U/D$ = 15 (Re 20) and 20 (Re 100) at 12 cells/D, 12 at 8 cells/D; the force and the heat are constant to 1e-4 over the last saves at 12 cells/D (the 8 cells/D runs stop at 12 and 12.3, where Cd of Re 100 still falls by 0.2 % per two units) |
 | Hardware | NVIDIA A100 80GB (Georgia Tech), NVHPC 25.11, OpenACC, double precision |
 
 ## Reference data
 
-- Schiller and Naumann (\cite SchillerNaumann1933): \f$C_d = 24/Re\,(1 + 0.15\,Re^{0.687})\f$ (quoted accuracy 5 % for Re < 800). The Prandtl-Glauert effect of about 2 % at M = 0.2 is not removed from this incompressible correlation.
-- Ranz and Marshall (\cite RanzMarshall1952): \f$Nu = 2 + 0.6\,Re^{1/2}Pr_f^{1/3}\f$; Whitaker (\cite Whitaker1972): \f$Nu = 2 + (0.4\,Re^{1/2} + 0.06\,Re^{2/3})\,Pr_f^{0.4}\f$ (viscosity ratio 1). Both are evaluated at the free-stream Re and the film Prandtl number \f$Pr_f\f$ = 0.712.
+- Schiller and Naumann (\cite SchillerNaumann1933): $C_d = 24/Re\,(1 + 0.15\,Re^{0.687})$ (quoted accuracy 5 % for Re < 800). The Prandtl-Glauert effect of about 2 % at M = 0.2 is not removed from this incompressible correlation.
+- Ranz and Marshall (\cite RanzMarshall1952): $Nu = 2 + 0.6\,Re^{1/2}Pr_f^{1/3}$; Whitaker (\cite Whitaker1972): $Nu = 2 + (0.4\,Re^{1/2} + 0.06\,Re^{2/3})\,Pr_f^{0.4}$ (viscosity ratio 1). Both are evaluated at the free-stream Re and the film Prandtl number $Pr_f$ = 0.712.
 - Johnson and Patel (\cite JohnsonPatel1999): no recirculation below Re of about 24. The recirculation length is L/D = 0.88 at Re 100 (value as quoted, the paper's table was not re-read).
 
 ## Quantities
 
-- **Cd_IB**: \f$\langle F_x\rangle/(\tfrac18\rho U^2\pi D^2)\f$ from `D/ib_forces.dat`, mean over the last 20 % of the run.
+- **Cd_IB**: $\langle F_x\rangle/(\tfrac18\rho U^2\pi D^2)$ from `D/ib_forces.dat`, mean over the last 20 % of the run.
 - **Cd_CV**: the same drag from a steady momentum balance on cubes of half-width 1 and 2 D (the fields of the last saves; unsteady and acoustic terms dropped).
 - **L/D**: first u = 0 crossing on the wake axis behind the rear stagnation point, last save.
-- **Nu** = \f$-(Q_\mathrm{hot}-Q_\mathrm{cold})\,D/(\pi D^2 k_f (T_w - T_\infty))\f$, where Q is the heat the body takes (`D/ib_heat.dat`, face fluxes) and \f$k_f\f$ is evaluated at the film temperature. The cold (Tw = T_inf) twin removes the viscous heating of the wall.
+- **Nu** = $-(Q_\mathrm{hot}-Q_\mathrm{cold})\,D/(\pi D^2 k_f (T_w - T_\infty))$, where Q is the heat the body takes (`D/ib_heat.dat`, face fluxes) and $k_f$ is evaluated at the film temperature. The cold (Tw = T_inf) twin removes the viscous heating of the wall.
 - Script: `examples/3D_ibm_sphere_drag_nu/check_sphere.py`.
 
 ## Results
@@ -68,6 +68,7 @@ Schiller-Naumann: 2.610 (Re 20) and 1.092 (Re 100); Ranz-Marshall 4.396 and 7.35
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/3D_ibm_sphere_drag_nu/case.py -t pre_process simulation post_process -n 1 --gpu -- \
     --silo --Re 100 --cells_per_D 12 --xu 3 --xd 6 --hy 3 --steps 0 --tstar 20 --frames 5 --wall_order 1 --visc_compact 0
 ./mfc.sh run examples/3D_ibm_sphere_drag_nu/case.py -t pre_process simulation post_process -n 1 --gpu -- \

@@ -26,7 +26,7 @@ the adaptive sub-steps and the coupling to the mixture pressure and also compare
 
 ## Results
 
-The Rayleigh time is \f$t_c = 0.915 R_0\sqrt{\rho_l/(p_\infty - p_v)}\f$ = 0.02894 t0 (0.504 us). The results below use
+The Rayleigh time is $t_c = 0.915 R_0\sqrt{\rho_l/(p_\infty - p_v)}$ = 0.02894 t0 (0.504 us). The results below use
 GNU 13.3 (CPU, one rank):
 
 | Run | First minimum, MFC [t_c] | vs KM (a) | max abs(R - R_KM)/R0 (a) | same, (b) |
@@ -60,6 +60,7 @@ An NVIDIA A100 (NVHPC 25.11, OpenACC, not case-optimized) gives the same values 
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/0D_bubblecollapse_adap/case.py -t pre_process simulation post_process -n 1
 python3 examples/0D_bubblecollapse_adap/check_collapse.py examples/0D_bubblecollapse_adap
 ```

@@ -59,7 +59,6 @@ sudo apt install tar wget make cmake gcc g++      \
 
 If you wish to build MFC using [NVIDIA's NVHPC SDK](https://developer.nvidia.com/hpc-sdk), first follow the instructions [here](https://developer.nvidia.com/nvidia-hpc-sdk-downloads).
 
-
 ### Windows
 
 On Windows, you can either use Intel Compilers with the standard Microsoft toolchain,
@@ -76,6 +75,7 @@ Either
 ```shell
 wsl --install
 ```
+
 Or
 1. Open the Start menu, search for "Windows Features", and select "Turn Windows features on or off". Enable "Windows Subsystem for Linux" by checking the corresponding box.
 2. Open the Microsoft Store, search for "Linux", and install your preferred distribution (e.g., [Ubuntu](https://apps.microsoft.com/store/detail/ubuntu/9PDXGNCFSCZV))
@@ -103,10 +103,12 @@ Then, to initialize your development environment, run the following command (or 
 ```shell
 "C:\Program Files (x86)\Intel\oneAPI\setvars.bat"
 ```
+
 Alternatively, you can run the following command in Powershell:
 ```shell
 cmd.exe "/K" '"C:\Program Files (x86)\Intel\oneAPI\setvars.bat" && powershell'
 ```
+
 You could verify the initialization by typing `where mpiexec` in the command prompt terminal (does not work in Powershell), which should return the path to the Intel MPI executable.
 To continue following this guide, please stay in the initialized terminal window. Replace `./mfc.sh` with `.\mfc.bat` for all commands.
 
@@ -172,6 +174,7 @@ In brief, you can run the latest MFC container:
 ```bash
 docker run -it --rm --entrypoint bash sbryngelson/mfc:latest-cpu
 ```
+
 Please refer to the @ref docker "Docker" document for more information.
 
 ## Running the Test Suite
@@ -197,7 +200,7 @@ Please refer to the @ref running "Running" document for more information on `cas
 
 MFC is **unit-agnostic** in that the solver performs no internal unit conversions. The output uses the same units that you provide for initial conditions, boundary conditions, and material properties.
 
-The only requirement is **consistency**, which means that all inputs must use the same unit system. Note that some parameters use **transformed stored forms** instead of standard physical values (e.g., `gamma` expects \f$1/(\gamma-1)\f$, not \f$\gamma\f$ itself). See @ref sec-stored-forms for details.
+The only requirement is **consistency**, which means that all inputs must use the same unit system. Note that some parameters use **transformed stored forms** instead of standard physical values (e.g., `gamma` expects $1/(\gamma-1)$, not $\gamma$ itself). See @ref sec-stored-forms for details.
 
 ## Visualizing Results
 

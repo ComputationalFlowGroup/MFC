@@ -179,6 +179,7 @@ MFC integrates with vendor profiling tools for performance analysis.
 ```shell
 ./mfc.sh run case.py -t simulation --nsys [nsys flags]
 ```
+
 - Best for understanding execution order and timing of major subroutines (WENO, Riemann, etc.)
 - Generates `.nsys-rep` files in the case directory
 - Open with [NVIDIA Nsight Systems GUI](https://developer.nvidia.com/nsight-systems/get-started)
@@ -188,6 +189,7 @@ MFC integrates with vendor profiling tools for performance analysis.
 ```shell
 ./mfc.sh run case.py -t simulation --ncu [ncu flags]
 ```
+
 - Detailed per-kernel metrics: cycles, memory usage, occupancy
 - Significantly slower than normal execution
 - Use only with few timesteps
@@ -198,6 +200,7 @@ MFC integrates with vendor profiling tools for performance analysis.
 ```shell
 ./mfc.sh run case.py -t simulation --rsys --hip-trace [rocprof flags]
 ```
+
 - Generates files viewable in [Perfetto UI](https://ui.perfetto.dev/)
 - Use few timesteps for manageable file sizes
 
@@ -205,6 +208,7 @@ MFC integrates with vendor profiling tools for performance analysis.
 ```shell
 ./mfc.sh run case.py -t simulation --rcu -n <name> [rocprof-compute flags]
 ```
+
 - Provides rooflines, cache usage, register usage
 - Runs the executable multiple times (moderately slower)
 

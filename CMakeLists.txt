@@ -331,6 +331,10 @@ if (MFC_DOCUMENTATION)
         set(DOXYGEN_HTML_FOOTER      "\"${CMAKE_CURRENT_SOURCE_DIR}/docs/footer.html\"")
         set(DOXYGEN_HTML_OUTPUT      "\"${CMAKE_CURRENT_BINARY_DIR}/${target}\"")
         set(DOXYGEN_MATHJAX_CODEFILE "\"${CMAKE_CURRENT_SOURCE_DIR}/docs/config.js\"")
+        # The Markdown holds GitHub math ($...$ and fenced math blocks) so it renders on the repository's
+        # file pages; this filter turns it into Doxygen's own \f$ and \f[ on the way in. Nothing on disk
+        # changes, and text already written in Doxygen syntax (the generated pages) passes through.
+        set(DOXYGEN_MD_MATH_FILTER   "\"*.md=${CMAKE_CURRENT_SOURCE_DIR}/toolchain/doxygen_md_math.py\"")
         set(DOXYGEN_PROJECT_LOGO     "\"${CMAKE_CURRENT_SOURCE_DIR}/docs/res/icon.ico\"")
         set(DOXYGEN_CITE_BIB_FILES   "\"${CMAKE_CURRENT_SOURCE_DIR}/docs/references.bib\"")
         set(DOXYGEN_IMAGE_PATH       "\"${CMAKE_CURRENT_SOURCE_DIR}/docs/res\"\

@@ -48,6 +48,7 @@ Start a CPU container:
 ```bash
 docker run -it --rm --entrypoint bash sbryngelson/mfc:latest-cpu
 ```
+
 Or, start a GPU container.
 ```bash
 docker run -it --rm --gpus all --entrypoint bash sbryngelson/mfc:latest-gpu
@@ -74,8 +75,8 @@ To avoid this issue, you can increase the shared memory size (to keep MPI workin
 ```bash
 docker run -it --rm --entrypoint bash --shm-size=<e.g., 4gb> sbryngelson/mfc:latest-cpu
 ```
-or avoid MPI altogether via `./mfc.sh <your commands> --no-mpi`.
 
+or avoid MPI altogether via `./mfc.sh <your commands> --no-mpi`.
 
 ### Portability
 
@@ -84,6 +85,7 @@ On the source machine, pull and save the image:
 docker pull sbryngelson/mfc:latest-cpu
 docker save -o mfc:latest-cpu.tar sbryngelson/mfc:latest-cpu
 ```
+
 On the target machine, load and run the image:
 ```bash
 docker load -i mfc:latest-cpu.tar
@@ -98,10 +100,12 @@ docker run -it --rm mfc:latest-cpu
 apptainer shell --nv --fakeroot --writable-tmpfs --bind "$PWD":/mnt  docker://sbryngelson/mfc:latest-gpu
 Apptainer>cd /opt/MFC
 ```
+
 or
 ```bash
 apptainer exec --nv --fakeroot --writable-tmpfs --bind "$PWD":/mnt  docker://sbryngelson/mfc:latest-gpu bash -c "cd /opt/MFC && bash"
 ```
+
 To run MFC on CPUs, omit `--nv` and use the `mfc:latest-cpu` container image.
 
 ### For Portability
@@ -110,6 +114,7 @@ On the source machine, pull and translate the image into `.sif` format:
 ```bash
 apptainer build mfc:latest-gpu.sif docker://sbryngelson/mfc:latest-gpu
 ```
+
 On the target machine, load and start an interactive shell:
 ```bash
 apptainer shell --nv --fakeroot --writable-tmpfs --bind "$PWD":/mnt mfc:latest-gpu.sif
@@ -174,6 +179,7 @@ You can specify your architecture with `--platform <os>/<arch>`, where the value
 If you are unsure, Docker automatically selects the image compatible with your system architecture.
 If native support isn't available, QEMU emulation is enabled for the following architectures, though with degraded performance.
 ```
+
 linux/amd64
 linux/amd64/v2
 linux/amd64/v3

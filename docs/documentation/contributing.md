@@ -54,6 +54,7 @@ All three share code in `src/common/`. Only `simulation` is GPU-accelerated.
 Each time step, `simulation` computes the right-hand side through this pipeline:
 
 ```
+
 q_cons_vf (conservative variables: density, momentum, energy, volume fractions)
     -> convert to primitive (density, velocity, pressure)
     -> fill halo/ghost cells (MPI exchange + boundary conditions)
@@ -85,6 +86,7 @@ The build pipeline has four layers with a single responsibility each and narrow 
 between them.
 
 ```
+
 mfc.sh (env bootstrap: CMake, Python venv)
   `- toolchain/main.py -> toolchain/mfc/build.py (config slugs, case.fpp, cmake invocation)
        `- CMakeLists.txt + cmake/{GPU,Fypp,ParamsCodegen,MFCTargets}.cmake
@@ -496,23 +498,23 @@ backends. See the module-boundary section of @ref gpuParallelization before movi
 
 | Operator | Gives |
 |---|---|
-| `s_reference_curve` | the reference curve \f$p_{ref}, e_{ref}\f$ and \f$\Gamma_G\f$ of a state-dependent family - one `case` per family, and nothing else |
-| `s_compute_mixture_coefficients` / `_dt` | mixture \f$\Gamma, \Pi_\infty, q_v\f$ from the phase fractions, and their time derivative |
-| `f_pressure` / `s_compute_energy` | \f$p(e)\f$ and \f$E(p)\f$ (`s_compute_energy` is in `m_variables_conversion.fpp`) |
-| `f_bulk_modulus` | \f$K(p)\f$ - every sound speed in MFC is \f$K/\rho\f$, differing only in how phases are mixed |
+| `s_reference_curve` | the reference curve $p_{ref}, e_{ref}$ and $\Gamma_G$ of a state-dependent family - one `case` per family, and nothing else |
+| `s_compute_mixture_coefficients` / `_dt` | mixture $\Gamma, \Pi_\infty, q_v$ from the phase fractions, and their time derivative |
+| `f_pressure` / `s_compute_energy` | $p(e)$ and $E(p)$ (`s_compute_energy` is in `m_variables_conversion.fpp`) |
+| `f_bulk_modulus` | $K(p)$ - every sound speed in MFC is $K/\rho$, differing only in how phases are mixed |
 | `s_compute_speed_of_sound` / `_avg` | that mixing: Wood's law, 6-equation, bubble-diluted |
 | `s_phase_internal_energy` | per-phase internal energy (6-equation model) |
-| `f_isentrope_exponent` / `f_isentrope_pressure` | the isentrope \f$p + B = \textrm{const}\,\rho^n\f$ |
-| `f_sg_thermal` | the thermal law \f$p + B = (n-1)c_v\rho T\f$ |
+| `f_isentrope_exponent` / `f_isentrope_pressure` | the isentrope $p + B = \textrm{const}\,\rho^n$ |
+| `f_sg_thermal` | the thermal law $p + B = (n-1)c_v\rho T$ |
 
-The first six are *mechanical* and need only \f$p, \rho, e, c\f$, whereas the last two are *caloric*
-and additionally need \f$c_v\f$ and \f$q'_v\f$. Because an EOS that supplies only the mechanical set
+The first six are *mechanical* and need only $p, \rho, e, c$, whereas the last two are *caloric*
+and additionally need $c_v$ and $q'_v$. Because an EOS that supplies only the mechanical set
 cannot support phase change (`m_phase_change` also needs entropy and enthalpy) or reactive burn,
 those features must be prohibited for it in `case_validator.py`.
 
 The coefficients arrive in two parameterizations of the same EOS. `gammas`/`pi_infs` are the stored
 forms the user supplies (see @ref sec-stored-forms), and `isentrope_n`/`isentrope_B` are the
-same EOS as \f$p + B = \textrm{const}\,\rho^n\f$, derived once at start-up. Convert with
+same EOS as $p + B = \textrm{const}\,\rho^n$, derived once at start-up. Convert with
 the `f_isentrope_*` operators instead of open-coding either relation.
 
 Both parameterizations are resolved once in `s_initialize_eos_module`. A state-dependent family
@@ -850,6 +852,13 @@ See @ref troubleshooting for detailed debugging workflows.
 - Add or update **Doxygen docstrings** in source files for new public routines
 - Update **markdown docs** under `docs/` if user-facing behavior changes
 - Provide a minimal **example case** in `examples/` for new features when practical
+- **Math in a markdown doc uses GitHub's syntax**, so the page renders both on the repository's file
+  pages and in the built documentation: `$...$` for inline, and a fenced ```math block for display.
+  `toolchain/doxygen_md_math.py` converts it to the delimiters Doxygen reads on the way into the doc build,
+  wired in through `FILTER_PATTERNS`, and `./mfc.sh precheck` rejects Doxygen math in those files. Use a
+  fenced block rather than `$$...$$`: GitHub renders a fence inside a list, and `$$` there is dropped.
+  Source comments and the toolchain's own `math=` strings keep Doxygen syntax, since they never appear
+  on a GitHub page.
 
 ## Submitting a Pull Request
 

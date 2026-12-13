@@ -171,7 +171,7 @@ The TUI, which supports 1D and 2D data only (use `--interactive` for 3D), loads 
 ### Plot styling
 
 Axis labels use LaTeX-style math notation.
-For example, `pres` is labeled as \f$p\f$, `vel1` as \f$u\f$, and `alpha1` as \f$\alpha_1\f$.
+For example, `pres` is labeled as $p$, `vel1` as $u$, and `alpha1` as $\alpha_1$.
 Plots use serif fonts and the Computer Modern math font for consistency with publication figures.
 
 ### Format selection
@@ -246,28 +246,36 @@ For analysis and processing of the database using VisIt's capability, the user i
 ## Serial data output
 
 If ``parallel_io = 'F'``, MFC will output the conservative variables to a directory `D/`.
-If multiple cores are used (\f$\mathtt{ppn > 1}\f$), then a separate file is created for each core.
+If multiple cores are used ($\mathtt{ppn > 1}$), then a separate file is created for each core.
 If only one coordinate dimension (`n = 0` and `p = 0`) exists, the primitive variables will also be written to `D/`.
 The files, whose names correspond to the variables associated with each equation solved by MFC, are written at every `t_step_save` time step.
 The conservative variables are
 
-\f[ (\rho \alpha)_{1}, \dots, (\rho\alpha)_{N_c}, \rho u_{1}, \dots, \rho u_{N_d}, E, \alpha_1, \dots, \alpha_{N_c} \f]
+```math
+(\rho \alpha)_{1}, \dots, (\rho\alpha)_{N_c}, \rho u_{1}, \dots, \rho u_{N_d}, E, \alpha_1, \dots, \alpha_{N_c}
+```
 
 and the primitive variables are
 
-\f[ (\rho \alpha)_1, \dots, (\rho\alpha)_{N_c}, u_1, \dots, u_{N_d}, p, \alpha_1, \dots, \alpha_{N_c} \f]
+```math
+(\rho \alpha)_1, \dots, (\rho\alpha)_{N_c}, u_1, \dots, u_{N_d}, p, \alpha_1, \dots, \alpha_{N_c}
+```
 
 where $N_c$ is the number of components `num_fluids` and $N_d$ is the number of spatial dimensions.
 One exception is `model_eqns = 3`, for which the six-equation model appends these variables with the internal energies of each component.
 If there are sub-grid bubbles `bubbles = T`, then the bubble variables, which depend on the bubble dynamics model used, are also written.
 If ``polytropic = 'T'``, then the conservative variables are appended by
 
-\f[ n_b R_1, n_b \dot{R}_1, \dots, n_b R_{N_b}, n_b \dot{R}_{N_b} \f]
+```math
+n_b R_1, n_b \dot{R}_1, \dots, n_b R_{N_b}, n_b \dot{R}_{N_b}
+```
 
 where $n_B$ is the bubble number density, and $N_b$ is the number of bubble sizes (see the matching variable in the input file, `Nb`).
 The primitive bubble variables do not include $n_B$:
 
-\f[ R_1, \dot{R}_1, \dots, R_{N_b}, \dot{R}_{N_b} \f]
+```math
+R_1, \dot{R}_1, \dots, R_{N_b}, \dot{R}_{N_b}
+```
 
 ## Remote Visualization on PACE Phoenix
 

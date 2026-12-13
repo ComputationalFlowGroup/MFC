@@ -21,7 +21,7 @@ cases of slip walls that do not work.
 | Geometry | fixed circle R = 50 um (`patch_ib(1)%%geometry = 2`, `patch_ib(1)%%slip = T`, `patch_ib(1)%%moving_ibm = 0`), centred in a square box |
 | Gas | inviscid, gamma = 1.4, stagnation state 1e5 Pa and 1.2 kg/m^3 |
 | Mass budget | uniform flow at Mach 0.5; box of side 16 R, fully periodic; one flow-through; 16 and 32 cells per R |
-| Vortex | \f$u_\theta = M c_0 R/r\f$ with M = 0.3 and 0.6 at the wall, isentropic density and pressure; box of side 6 R, extrapolation boundaries; run time \f$0.4\,(3R)/c_0\f$ before waves from the boundaries return; 10, 20 and 40 cells per R |
+| Vortex | $u_\theta = M c_0 R/r$ with M = 0.3 and 0.6 at the wall, isentropic density and pressure; box of side 6 R, extrapolation boundaries; run time $0.4\,(3R)/c_0$ before waves from the boundaries return; 10, 20 and 40 cells per R |
 | Numerics | WENO5 (mapped, `mp_weno`), HLLC, SSP-RK3, adaptive CFL 0.5, `fd_order = 2` |
 | Options set | `ib_mass_relax` 0, 1 or 30 (mass budget); `ib_ip_interp` 1 or 2 and `ib_slip_ccst` F or T (vortex); the curvature term of the ghost pressure is always on |
 | Hardware | GNU 13, CPU, one rank, double precision |
@@ -29,13 +29,13 @@ cases of slip walls that do not work.
 ## Reference data
 
 - **Mass.** In a periodic box with no source, the total gas mass is constant.
-- **Exact vortex.** \f$u_\theta = M c_0 R/r\f$, \f$T/T_0 = 1 - \frac{\gamma-1}{2}(u_\theta/c_0)^2\f$, \f$\rho = \rho_0 (T/T_0)^{1/(\gamma-1)}\f$, \f$p = p_0 (T/T_0)^{\gamma/(\gamma-1)}\f$.
-  This vortex is an exact steady Euler solution tangent to the wall, with \f$dp/dr = \rho u_\theta^2/r\f$ (the balance that the curvature term of the ghost pressure imposes).
+- **Exact vortex.** $u_\theta = M c_0 R/r$, $T/T_0 = 1 - \frac{\gamma-1}{2}(u_\theta/c_0)^2$, $\rho = \rho_0 (T/T_0)^{1/(\gamma-1)}$, $p = p_0 (T/T_0)^{\gamma/(\gamma-1)}$.
+  This vortex is an exact steady Euler solution tangent to the wall, with $dp/dr = \rho u_\theta^2/r$ (the balance that the curvature term of the ghost pressure imposes).
 
 ## Quantities
 
 - **Mass change.** The sum of the density over the fluid cells (centres outside the body) at the saves, relative to the first save (`check_slip.py`).
-- **Vortex error.** Root-mean-square over the cells of a wall-distance band (in cells) of \f$(p-p_\mathrm{ex})/(\frac12\rho_0 (M c_0)^2)\f$, \f$(u_\theta-u_{\theta,\mathrm{ex}})/(M c_0)\f$ and \f$u_r/(M c_0)\f$ (zero in the exact solution), at the end of the run. Only the first band (0 to 1 cells) is tabulated.
+- **Vortex error.** Root-mean-square over the cells of a wall-distance band (in cells) of $(p-p_\mathrm{ex})/(\frac12\rho_0 (M c_0)^2)$, $(u_\theta-u_{\theta,\mathrm{ex}})/(M c_0)$ and $u_r/(M c_0)$ (zero in the exact solution), at the end of the run. Only the first band (0 to 1 cells) is tabulated.
 
 ## Results
 
@@ -89,6 +89,7 @@ cases of slip walls that do not work.
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_slip_cylinder/case.py -t pre_process simulation post_process -n 1 -- --steps 0 --cells_per_R 16 --half 8 --mass_relax 1
 python3 examples/2D_ibm_slip_cylinder/check_slip.py examples/2D_ibm_slip_cylinder --case-args '--steps 0 --cells_per_R 16 --half 8 --mass_relax 1'
 ./mfc.sh run examples/2D_ibm_slip_cylinder/case.py -t pre_process simulation post_process -n 1 -- --mode vortex --mach 0.3 --cells_per_R 20 --ip_interp 2 --ccst

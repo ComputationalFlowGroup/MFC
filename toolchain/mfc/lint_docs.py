@@ -266,13 +266,23 @@ def check_param_refs(repo_root: Path) -> list[str]:
 
 
 def check_math_syntax(repo_root: Path) -> list[str]:
-    """Check that docs use Doxygen math syntax (\\f$, \\f[) not raw $$/$."""
+    """Check that docs use GitHub math syntax ($, fenced math) not Doxygen's \\f$, \\f[.
+
+    The Markdown is the source GitHub renders on the repository's file pages, so it holds GitHub math.
+    toolchain/doxygen_md_math.py converts it to Doxygen's own syntax on the way into the doc build, wired
+    in through FILTER_PATTERNS, so both renderings come from one source.
+    """
     doc_dir = repo_root / "docs" / "documentation"
     if not doc_dir.exists():
         return []
 
     errors = []
+    # The generated pages (parameters.md, case_constraints.md) are gitignored, never appear on GitHub, and
+    # carry the toolchain's own \\f$ strings, which the filter passes through untouched.
+    generated = _gitignored_docs(repo_root)
     for md_file in sorted(doc_dir.glob("*.md")):
+        if md_file.name in generated:
+            continue
         text = md_file.read_text(encoding="utf-8")
         rel = md_file.relative_to(repo_root)
         in_code = False
@@ -282,21 +292,18 @@ def check_math_syntax(repo_root: Path) -> list[str]:
                 in_code = not in_code
                 continue
             if in_code:
+                # A fenced example may legitimately show Doxygen syntax (contributing.md documents the
+                # toolchain's own math= strings, which still feed the generated pages).
                 continue
 
-            # Strip inline code and Doxygen math before checking
             cleaned = re.sub(r"`[^`\n]+`", "", line)
-            cleaned = re.sub(r"\\f\$.*?\\f\$", "", cleaned)
-            cleaned = re.sub(r"\\f\[.*?\\f\]", "", cleaned)
+
+            if "\\f$" in cleaned or "\\f[" in cleaned or "\\f]" in cleaned:
+                errors.append(f"  {rel}:{i} uses Doxygen math. Fix: $...$ inline, or a fenced ```math block for display")
+                continue
 
             if "$$" in cleaned:
-                errors.append(f"  {rel}:{i} uses $$...$$ display math. Fix: replace $$ with \\f[ and \\f]")
-                continue
-
-            for m in re.finditer(r"\$([^$\n]+?)\$", cleaned):
-                if re.search(r"\\[a-zA-Z]", m.group(1)):
-                    errors.append(f"  {rel}:{i} uses $...$ with LaTeX commands. Fix: replace $ delimiters with \\f$ and \\f$")
-                    break  # one error per line
+                errors.append(f"  {rel}:{i} uses $$...$$ display math. Fix: a fenced ```math block, which GitHub renders inside lists too")
 
     return errors
 

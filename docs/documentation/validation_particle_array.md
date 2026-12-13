@@ -18,19 +18,19 @@ Nusselt number compared with Gunn \cite Gunn1978. The page also records what is 
 | Item | Value |
 | :--- | :--- |
 | Geometry | `N` fixed no-slip isothermal bodies in a periodic box, placed by seeded random sequential addition (minimum surface gap 0.1 D, bodies may straddle the periodic faces); 2D cylinders or (`--dim 3`) spheres |
-| Flow | dry air (`h2o2.yaml`, chemistry on for thermodynamics and mixture-averaged transport, reactions off), 300 K, 1 atm; the fluid-averaged mass flux is held at \f$Q = \mathrm{Re}_m \mu/((1-\phi) D)\f$ by `mean_mflux` with `mean_dpdx_gain = 0.05`, so \f$\mathrm{Re}_m = \rho(1-\phi) W D/\mu\f$ with \f$W\f$ the fluid-phase mean velocity; Mach 0.3 (3D), 0.2 (2D) |
-| Grid | 16 and 24 cells/D, uniform; 3D: 20 spheres at \f$\phi\f$ = 0.2 in a cube of 3.74 D (0.26 and 0.88 M cells) |
+| Flow | dry air (`h2o2.yaml`, chemistry on for thermodynamics and mixture-averaged transport, reactions off), 300 K, 1 atm; the fluid-averaged mass flux is held at $Q = \mathrm{Re}_m \mu/((1-\phi) D)$ by `mean_mflux` with `mean_dpdx_gain = 0.05`, so $\mathrm{Re}_m = \rho(1-\phi) W D/\mu$ with $W$ the fluid-phase mean velocity; Mach 0.3 (3D), 0.2 (2D) |
+| Grid | 16 and 24 cells/D, uniform; 3D: 20 spheres at $\phi$ = 0.2 in a cube of 3.74 D (0.26 and 0.88 M cells) |
 | Boundaries | triply (2D: doubly) periodic |
 | Wall | fixed, no slip, `thermal_bc = 1` at the free-stream temperature (they absorb the heat the driving force dissipates); `mass = 0` keeps a body-force term out of the force record |
 | Numerics | WENO5-M, HLLC, SSP-RK3, `weno_Re_flux`, `fd_order = 4`, fixed step at acoustic CFL 0.2 (3D) or 0.3 (2D) because the controller needs a constant `dt`; `ib_ip_interp = 1`; these runs used `ib_wall_order = 1` and `ib_visc_compact = F`, the defaults then (the Reproduce commands pass `--wall_order 1 --visc_compact 0`; the example now follows the solver defaults 2 and T) |
-| Length | \f$t W/D\f$ = 10 (3D), 43 (2D), averages over the last 40 % |
+| Length | $t W/D$ = 10 (3D), 43 (2D), averages over the last 40 % |
 | Hardware | NVIDIA A100 80GB, NVHPC 25.11, double precision |
 
 ## Reference data
 
-- Tenneti, Garg and Subramaniam \cite Tenneti2011, Eq. 43: the total force per particle over \f$F_\mathrm{St} = 3\pi\mu D(1-\phi)W\f$, fit range \f$0.1 \le \phi \le 0.5\f$, \f$\mathrm{Re}_m \le 300\f$. The immersed-boundary force has no mean-pressure-gradient part, which makes the total force the recorded force over \f$(1-\phi)\f$ (their Eqs. 33 and 38). The authors report an average deviation of 2.5 % of the fit from their data.
-- Gunn \cite Gunn1978 for the particle Nusselt number of a fixed bed, with \f$\epsilon = 1-\phi\f$ and \f$\mathrm{Re} = \mathrm{Re}_m\f$. Sun, Tenneti and Subramaniam \cite Sun2015 for the thermally developed state (`mean_temp_wall`).
-- Exact: the momentum balance of a periodic box, \f$\sum_i F_{x,i} = -\partial_x \bar p\, V_f\f$ at steady state.
+- Tenneti, Garg and Subramaniam \cite Tenneti2011, Eq. 43: the total force per particle over $F_\mathrm{St} = 3\pi\mu D(1-\phi)W$, fit range $0.1 \le \phi \le 0.5$, $\mathrm{Re}_m \le 300$. The immersed-boundary force has no mean-pressure-gradient part, which makes the total force the recorded force over $(1-\phi)$ (their Eqs. 33 and 38). The authors report an average deviation of 2.5 % of the fit from their data.
+- Gunn \cite Gunn1978 for the particle Nusselt number of a fixed bed, with $\epsilon = 1-\phi$ and $\mathrm{Re} = \mathrm{Re}_m$. Sun, Tenneti and Subramaniam \cite Sun2015 for the thermally developed state (`mean_temp_wall`).
+- Exact: the momentum balance of a periodic box, $\sum_i F_{x,i} = -\partial_x \bar p\, V_f$ at steady state.
 - No reference exists for the 2D cylinder array, whose checks are the balance and the spread.
 
 ## Quantities
@@ -38,16 +38,16 @@ Nusselt number compared with Gunn \cite Gunn1978. The page also records what is 
 All from `check_array.py` on the run directory (`D/ib_forces.dat`, `D/ib_heat.dat`, `mean_dpdx.dat`; no field output).
 
 - **Q / Q\***: the held mass flux over its target.
-- **balance**: \f$\sum_i F_{x,i}/(-\partial_x\bar p\,V_f)\f$, with \f$V_f\f$ the fluid cells of the staircase mask (the controller's definition).
-- **F / F_St** (3D), **Cd** (2D, total force per length over \f$\tfrac12\rho((1-\phi)W)^2 D\f$).
+- **balance**: $\sum_i F_{x,i}/(-\partial_x\bar p\,V_f)$, with $V_f$ the fluid cells of the staircase mask (the controller's definition).
+- **F / F_St** (3D), **Cd** (2D, total force per length over $\tfrac12\rho((1-\phi)W)^2 D$).
 - **spread**: standard deviation over the mean of the time-averaged streamwise force of the bodies.
-- **Nu** (`--nu`, runs with `--thermostat`): the heat the bodies give the gas over \f$N \pi D^2 k_f (T_s - T_m)\f$, \f$k_f\f$ at the film temperature, \f$T_m\f$ = `mean_temp`.
+- **Nu** (`--nu`, runs with `--thermostat`): the heat the bodies give the gas over $N \pi D^2 k_f (T_s - T_m)$, $k_f$ at the film temperature, $T_m$ = `mean_temp`.
 
 ## Results
 
-2D, 12 cylinders at \f$\phi\f$ = 0.2, \f$\mathrm{Re}_m\f$ = 20, 14 cells/D (the CI-sized case run to \f$tW/D\f$ = 43): Q/Q\* = 1.000000, balance 1.0000, Cd 9.58, spread 0.44 (bodies between 0.40 and 1.72 of the mean).
+2D, 12 cylinders at $\phi$ = 0.2, $\mathrm{Re}_m$ = 20, 14 cells/D (the CI-sized case run to $tW/D$ = 43): Q/Q\* = 1.000000, balance 1.0000, Cd 9.58, spread 0.44 (bodies between 0.40 and 1.72 of the mean).
 
-3D, 20 spheres at \f$\phi\f$ = 0.2, mean drag (error relative to Tenneti Eq. 43 at the realized \f$\mathrm{Re}_m\f$):
+3D, 20 spheres at $\phi$ = 0.2, mean drag (error relative to Tenneti Eq. 43 at the realized $\mathrm{Re}_m$):
 
 | Re_m | seed | cells/D | F/F_St | Tenneti | error | balance | spread |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -59,7 +59,7 @@ All from `check_array.py` on the run directory (`D/ib_forces.dat`, `D/ib_heat.da
 
 ### Nusselt number
 
-Thermally developed state (`--thermostat`: `mean_temp_wall` at the body temperature, mixing-cup temperature held at 300 K), 20 spheres at \f$\phi\f$ = 0.2, \f$\mathrm{Re}_m\f$ = 20, 16 cells/D, Mach 0.1, \f$tW/D\f$ = 8, last 30 %, bodies at 290 K and 310 K (seed 1). Gunn gives 5.995 and the Sun et al. correlation 3.39 on the same (surface-area) basis, where the latter value comes from the equation as fitted to their data (a mixing-cup Nusselt number per cross-section perimeter, times \f$\pi/4\f$).
+Thermally developed state (`--thermostat`: `mean_temp_wall` at the body temperature, mixing-cup temperature held at 300 K), 20 spheres at $\phi$ = 0.2, $\mathrm{Re}_m$ = 20, 16 cells/D, Mach 0.1, $tW/D$ = 8, last 30 %, bodies at 290 K and 310 K (seed 1). Gunn gives 5.995 and the Sun et al. correlation 3.39 on the same (surface-area) basis, where the latter value comes from the equation as fitted to their data (a mixing-cup Nusselt number per cross-section perimeter, times $\pi/4$).
 
 The thermostat removes the viscous dissipation from the energy equation (`mean_temp_wall` with `viscous`, \cite Patankar1977). The first columns are with it removed (A100, NVHPC 25.11, one rank, last 40 %), and the last column is before the removal (last 30 %).
 
@@ -73,7 +73,7 @@ The hot and cold runs disagree by 7 % (28 % before the removal, which was mostly
 
 ### Burning array (not repeated on `master`)
 
-A reacting array (carbon spheres in hot air, the Bradley-Chelliah surface mechanism of `examples/2D_ibm_reacting_surface`, lumped solid wall `thermal_bc = 3`, `mean_temp` thermostat) was run in earlier development builds, not on `master`. This array is not part of the example or the suite (11-species chemistry is too heavy for the suite). The quoted measurements use these settings: 64 spheres at \f$\phi\f$ = 0.10 in a cube of 6.96 D, 2000 K and 10 atm air, Re_m 100 held by `mean_mflux`, 24 cells/D, `ib_ip_interp = 2`, one realization, two flow-throughs.
+A reacting array (carbon spheres in hot air, the Bradley-Chelliah surface mechanism of `examples/2D_ibm_reacting_surface`, lumped solid wall `thermal_bc = 3`, `mean_temp` thermostat) was run in earlier development builds, not on `master`. This array is not part of the example or the suite (11-species chemistry is too heavy for the suite). The quoted measurements use these settings: 64 spheres at $\phi$ = 0.10 in a cube of 6.96 D, 2000 K and 10 atm air, Re_m 100 held by `mean_mflux`, 24 cells/D, `ib_ip_interp = 2`, one realization, two flow-throughs.
 
 - The per-particle gasification rate agreed with a single-film (kinetic plus diffusion) estimate to +2 % at 24 and 32 cells/D and was 8 % low at 12 cells/D.
 - The gas of the closed box gained 9.5 % more mass than the surface chemistry gasified at 24 cells/D. This excess, a resolution error of the ghost-cell wall, decreases with resolution (28, 23, 9.5 and 5.2 % at 12, 16, 24 and 32 cells/D). The opt-in `ib_flux_wall` closes the error (the face carbon equals the face mass flux to round-off).
@@ -84,21 +84,22 @@ The single-body closed-box budget is reproducible on `master` with `examples/2D_
 ## Assessment
 
 - The periodic box, the force record and the controller agree, with the momentum balance closing to 1e-4 in every run and the controller holding the flux exactly.
-- For \f$\mathrm{Re}_m\f$ = 20, the mean drag of two 20-sphere realizations is 2 % below Tenneti (the realizations differ by 4 %, the size of the scatter between realizations of such small boxes). For \f$\mathrm{Re}_m\f$ = 100 it is 11 to 14 % above at 16 cells/D.
+- For $\mathrm{Re}_m$ = 20, the mean drag of two 20-sphere realizations is 2 % below Tenneti (the realizations differ by 4 %, the size of the scatter between realizations of such small boxes). For $\mathrm{Re}_m$ = 100 it is 11 to 14 % above at 16 cells/D.
 - Status is partially validated. Boxes of 20 spheres, two realizations and at most two grids are not enough to separate the correlation's own 2.5 % deviation, the realization scatter and the grid error.
 
 ## Known limitations
 
-- The Re 100 excess is a grid effect in part: it changes little from 16 to 24 cells/D (+10.7 % to +10.2 % for seed 1), so the 20-sphere boxes here do not show the 7 to 8 % grid error of the reference. Tenneti et al. report that their own drag converges from below with resolution and that 20 cells/D is about 7 to 8 % low at \f$\phi\f$ = 0.2 (their Fig. 3, read from the plot). The correlation itself may therefore be below a converged solution. This is an argument about the reference, not a measurement of MFC.
+- The Re 100 excess is a grid effect in part: it changes little from 16 to 24 cells/D (+10.7 % to +10.2 % for seed 1), so the 20-sphere boxes here do not show the 7 to 8 % grid error of the reference. Tenneti et al. report that their own drag converges from below with resolution and that 20 cells/D is about 7 to 8 % low at $\phi$ = 0.2 (their Fig. 3, read from the plot). The correlation itself may therefore be below a converged solution. This is an argument about the reference, not a measurement of MFC.
 - The boxes hold 20 spheres in a 3.74 D cube. The literature arrays hold 80 or more. Realization scatter is large (4 % at Re 20 here).
 - Not run: 3D arrays above 1 M cells and the 80-particle boxes (0.8 to 5.8 M cells). The pre-merge drag, Mach and per-particle force tables of those runs are not repeated here.
-- **Nusselt number, open.** The hot and cold bodies of the thermostat pair differ by 7 % (6.11 and 5.71, compared with 5.995 for Gunn). The pair mean is 1.7 times higher than the Sun et al. correlation (earlier runs: 1.7 to 1.9), which is not explained (the methods, constant versus variable properties and the Mach number differ). Treat the Nusselt numbers as plus or minus 15 %. For Mach 0.3 (Brinkman number 0.77), the hot run used to cool its core to 1 K and abort at \f$tW/D\f$ = 8.3 ([#2418](https://github.com/MFlowCode/MFC/issues/2418)). When the dissipation is removed, the run completes \f$tW/D\f$ = 12 with the fluid between 253 K and 322 K. The cell-centre dissipation takes out about 85 % of the pump work at 16 cells/D, which leaves a remainder that still biases high-Mach runs. Use Mach 0.1 for a Nusselt number.
+- **Nusselt number, open.** The hot and cold bodies of the thermostat pair differ by 7 % (6.11 and 5.71, compared with 5.995 for Gunn). The pair mean is 1.7 times higher than the Sun et al. correlation (earlier runs: 1.7 to 1.9), which is not explained (the methods, constant versus variable properties and the Mach number differ). Treat the Nusselt numbers as plus or minus 15 %. For Mach 0.3 (Brinkman number 0.77), the hot run used to cool its core to 1 K and abort at $tW/D$ = 8.3 ([#2418](https://github.com/MFlowCode/MFC/issues/2418)). When the dissipation is removed, the run completes $tW/D$ = 12 with the fluid between 253 K and 322 K. The cell-centre dissipation takes out about 85 % of the pump work at 16 cells/D, which leaves a remainder that still biases high-Mach runs. Use Mach 0.1 for a Nusselt number.
 - A closed periodic box with isothermal bodies gains mass slowly (documented in @ref ib_accuracy_limits and the mass-budget example `examples/2D_ibm_wall_mass_budget`).
 - A body force on moving particles is not a mean pressure gradient. Use the controller for fixed or moving arrays alike, since the force is not applied inside the bodies with `mean_dpdx`.
 
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_periodic_array/case.py -n 1 --gpu -- --tstar 40 --stride 20 --wall_order 1 --visc_compact 0
 python3 examples/2D_ibm_periodic_array/check_array.py examples/2D_ibm_periodic_array
 ./mfc.sh run examples/2D_ibm_periodic_array/case.py -n 1 --gpu -- --dim 3 --n_bodies 20 --phi 0.2 --mach 0.3 \

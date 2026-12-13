@@ -17,17 +17,17 @@ refinement of the example to uniform grids.
 
 | Item | Value |
 | :--- | :--- |
-| Problem | disc of radius 0.1 at (0.5, 0.5) with (\f$\rho\f$, p) = (1, 1) in gas at (0.125, 0.1), at rest, \f$\gamma\f$ = 1.4 (the 2D Sod explosion, Toro section 17.1 \cite Toro09); t = 0.15625 |
+| Problem | disc of radius 0.1 at (0.5, 0.5) with ($\rho$, p) = (1, 1) in gas at (0.125, 0.1), at rest, $\gamma$ = 1.4 (the 2D Sod explosion, Toro section 17.1 \cite Toro09); t = 0.15625 |
 | Domain | [0, 1]^2, extrapolation boundaries (the shock stays inside, at r = 0.34) |
-| Numerics | WENO5-M, HLLC, SSP-RK3. AMR (default): 128^2 level 0, two 2:1 levels (`amr_max_level = 2`) regridded every 8 steps, lock-step \f$\Delta t\f$ = 0.1 \f$\Delta x_0\f$/4, 800 steps. Uniform (`--no-amr`): N^2, \f$\Delta t\f$ = 0.1 \f$\Delta x\f$ |
-| Reference | radially symmetric Euler equations, \f$\partial_t(rU) + \partial_r(rF) = (0, p, 0)\f$, second-order finite volume (MUSCL-minmod, HLL, SSP-RK2) on 16000 cells over 0 \f$\le\f$ r \f$\le\f$ 0.75, in `check_blast.py`. Its L1 change from 4000 to 8000 cells is 1.1e-4 (a fifth of the smallest 2D error below) |
-| Measured | L1 density error \f$\sum\vert \rho - \rho_\mathrm{ref}\vert \,\Delta x\,\Delta y\f$ against the reference averaged over each cell (4 x 4 samples), and the shock radius (outermost radius where the azimuthal-mean density exceeds the mean of the ambient and the peak density), measured the same way on both, by `check_blast.py` |
+| Numerics | WENO5-M, HLLC, SSP-RK3. AMR (default): 128^2 level 0, two 2:1 levels (`amr_max_level = 2`) regridded every 8 steps, lock-step $\Delta t$ = 0.1 $\Delta x_0$/4, 800 steps. Uniform (`--no-amr`): N^2, $\Delta t$ = 0.1 $\Delta x$ |
+| Reference | radially symmetric Euler equations, $\partial_t(rU) + \partial_r(rF) = (0, p, 0)$, second-order finite volume (MUSCL-minmod, HLL, SSP-RK2) on 16000 cells over 0 $\le$ r $\le$ 0.75, in `check_blast.py`. Its L1 change from 4000 to 8000 cells is 1.1e-4 (a fifth of the smallest 2D error below) |
+| Measured | L1 density error $\sum\vert \rho - \rho_\mathrm{ref}\vert \,\Delta x\,\Delta y$ against the reference averaged over each cell (4 x 4 samples), and the shock radius (outermost radius where the azimuthal-mean density exceeds the mean of the ambient and the peak density), measured the same way on both, by `check_blast.py` |
 
 AMR output is the level-0 field with the finer levels restricted into it, such that the AMR run is compared at 128^2.
 
 ## Results
 
-| Grid | L1 \f$\rho\f$ | order | Shock radius | Reference |
+| Grid | L1 $\rho$ | order | Shock radius | Reference |
 | :--- | ---: | ---: | ---: | ---: |
 | uniform 128^2 | 1.98e-3 | | 0.3400 | 0.3400 |
 | uniform 256^2 | 1.08e-3 | 0.87 | 0.3419 | 0.3421 |
@@ -47,9 +47,9 @@ radius). The AMR run aborts on the A100 at step 665 of 800 when its flux registe
 
 ## Known limitations
 
-- The disc is a staircase on the Cartesian grid (`geometry = 2` assigns whole cells), which adds an O(\f$\Delta x\f$)
+- The disc is a staircase on the Cartesian grid (`geometry = 2` assigns whole cells), which adds an O($\Delta x$)
   error to the initial mass. This error is part of the error above.
-- Only the cylindrical explosion is checked. A Sedov point blast (self-similar, \f$r_s \propto t^{1/2}\f$ in 2D) has no
+- Only the cylindrical explosion is checked. A Sedov point blast (self-similar, $r_s \propto t^{1/2}$ in 2D) has no
   example. The 3D spherical blast `examples/3D_amr_blast` is not checked here.
 - The AMR comparison uses the restricted level-0 field; the fine-level solution is not compared directly.
 - AMR on an NVIDIA GPU with NVHPC aborts in this example ([#2467](https://github.com/MFlowCode/MFC/issues/2467)).
@@ -57,6 +57,7 @@ radius). The AMR run aborts on the A100 at step 665 of 800 when its flux registe
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_amr_blast_multilevel/case.py -t pre_process simulation -n 1
 ./mfc.sh run examples/2D_amr_blast_multilevel/case.py -t pre_process simulation -n 1 -- --no-amr -N 256
 python3 examples/2D_amr_blast_multilevel/check_blast.py <AMR run> <uniform run> [...]

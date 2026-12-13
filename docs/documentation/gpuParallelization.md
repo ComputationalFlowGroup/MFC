@@ -255,7 +255,6 @@ Uses FYPP call directive using `#:call`
 | `extraAccArgs`   | string      | None          | String of any extra arguments added to the OpenACC directive                                 |
 | `extraOmpArgs`   | string      | None          | String of any extra arguments added to the OpenMP directive                                  |
 
-
 **Parameter Restrictions**
 
 | name   | Restricted range                                 |
@@ -297,7 +296,6 @@ Uses FYPP eval directive using `$:`
 | `extraAccArgs`   | string      | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs`   | string      | None          | String of any extra arguments added to the OpenMP directive  |
 
-
 **Example**
 
 ```python
@@ -325,7 +323,6 @@ Uses FYPP eval directive using `$:`
 | `detach`       | string list | None          | Detach device pointer from device targets on exit            |
 | `extraAccArgs` | string      | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs` | string      | None          | String of any extra arguments added to the OpenMP directive  |
-
 
 **Example**
 
@@ -359,7 +356,6 @@ Uses FYPP eval directive using `$:`
 | `link`           | string list | None          | Declare global link, and only allocate when variable used in data clause.                 |
 | `extraAccArgs`   | string      | None          | String of any extra arguments added to the OpenACC directive                              |
 | `extraOmpArgs`   | string      | None          | String of any extra arguments added to the OpenMP directive                               |
-
 
 **Additional information**
 
@@ -395,7 +391,6 @@ Uses FYPP eval directive using `$:`
 | `extraAccArgs` | string      | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs` | string      | None          | String of any extra arguments added to the OpenMP directive  |
 
-
 **Example**
 
 ```python
@@ -427,7 +422,6 @@ Uses FYPP call directive using `#:call`
 | `use_device_ptr`  | string list | None          | Use GPU pointer of pointers instead of CPU pointer               |
 | `extraAccArgs`    | string      | None          | String of any extra arguments added to the OpenACC directive     |
 | `extraOmpArgs`    | string      | None          | String of any extra arguments added to the OpenMP directive      |
-
 
 **Parameter Restrictions**
 
@@ -470,7 +464,6 @@ Uses FYPP eval directive using `$:`
 | `extraAccArgs` | string    | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs` | string    | None          | String of any extra arguments added to the OpenMP directive  |
 
-
 **Example**
 
 ```python
@@ -495,7 +488,6 @@ Uses FYPP eval directive using `$:`
 | `atomic`       | string    | Required      | Which atomic operation is performed                          |
 | `extraAccArgs` | string    | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs` | string    | None          | String of any extra arguments added to the OpenMP directive  |
-
 
 **Parameter Restrictions**
 
@@ -556,8 +548,6 @@ Uses FYPP eval directive using `$:`
 | `extraAccArgs`  | string      | None          | String of any extra arguments added to the OpenACC directive |
 | `extraOmpArgs`  | string      | None          | String of any extra arguments added to the OpenMP directive  |
 
-
-
 **Parameter Restrictions**
 
 | name          | Restricted range                                  |
@@ -603,7 +593,6 @@ Uses FYPP eval directive using `$:`
 ```
 
 </details>
-
 
 ------------------------------------------------------------------------------------------
 
@@ -674,6 +663,7 @@ no device LTO, MFC's only cross-file inlining is the two-pass `-Mextract=lib:` /
 that has a subroutine call anywhere in its call tree** and reports:
 
 ```
+
 subprogram not inlined -- missing prototype during crossing files: <name>
 ```
 

@@ -17,7 +17,7 @@ independent body-fitted solution to show how the error decreases with grid refin
 | Item | Value |
 | :--- | :--- |
 | Geometry | sphere (`patch_ib` geometry 8) or cylinder (geometry 2), D = 1, centred on a cell-centre row of the stagnation line |
-| Flow | ideal gas, \f$\gamma\f$ = 1.4, sound speed 1, Mach 1.5, 2, 3, impulsive start from the free stream, inviscid |
+| Flow | ideal gas, $\gamma$ = 1.4, sound speed 1, Mach 1.5, 2, 3, impulsive start from the free stream, inviscid |
 | Grid | sphere 20, 30, 40 and 60 cells/D at Mach 2, 20 and 40 at Mach 1.5 and 3; domain [-1.5 D, 2.5 D] x [-2 D, 2 D] in each lateral direction; cylinder 20, 40 and 80 cells/D, [-2.5 D, 2.5 D] x [-2 D, 2 D] |
 | Boundaries | extrapolation on every face |
 | Wall | fixed, no slip (inviscid flow, so the wall acts as a slip wall for the normal flux), inverse-distance image points |
@@ -27,7 +27,7 @@ independent body-fitted solution to show how the error decreases with grid refin
 
 ## Reference data
 
-- Billig (\cite Billig1967): \f$\Delta/R = 0.143\exp(3.24/M^2)\f$ (sphere), \f$0.386\exp(4.67/M^2)\f$ (cylinder). This correlation is an inviscid, high-Reynolds-number fit whose equation number in
+- Billig (\cite Billig1967): $\Delta/R = 0.143\exp(3.24/M^2)$ (sphere), $0.386\exp(4.67/M^2)$ (cylinder). This correlation is an inviscid, high-Reynolds-number fit whose equation number in
   the paper was not re-read.
 - The normal-shock pressure ratio of the Rankine-Hugoniot jump (p2/p1 = 4.5 at Mach 2) and the Rayleigh pitot pressure (1.253 p2 at Mach 2) for the nose-pressure check.
 - Body-fitted reference: `examples/2D_ibm_cylinder_standoff/bodyfitted_sphere.py`, an axisymmetric Euler solver on a polar mesh around the sphere
@@ -36,7 +36,7 @@ independent body-fitted solution to show how the error decreases with grid refin
 
 ## Quantities
 
-- **Stand-off** \f$\Delta/R\f$: the distance from the body surface to the first point where the pressure rises to the mean of p1 and the normal-shock p2. The point is found by scanning inward on the stagnation line from the inflow with linear interpolation between cells. The listed value is the mean of the last three saves, shown with the range over them.
+- **Stand-off** $\Delta/R$: the distance from the body surface to the first point where the pressure rises to the mean of p1 and the normal-shock p2. The point is found by scanning inward on the stagnation line from the inflow with linear interpolation between cells. The listed value is the mean of the last three saves, shown with the range over them.
 - **p_nose/p2**: the pressure of the last cell before the body over p2 (theory: the pitot ratio, 1.253 at Mach 2, 1.388 at Mach 1.5, 1.167 at Mach 3).
 - Script: `examples/2D_ibm_cylinder_standoff/standoff.py`.
 
@@ -55,7 +55,7 @@ Sphere, A100:
 | 3 | 20 | 0.2482 | 0.036 | 0.2050 | +21.1 % | +13.9 % |
 | 3 | 40 | 0.2469 | 0.007 | 0.2050 | +20.4 % | +13.3 % |
 
-The body-fitted solver predicts the following \f$\Delta/R\f$ on 80 and 160 cells. For Mach 1.5, the values are 0.6130 and 0.6131 (1.6 % above Billig). The Mach 2 values are 0.3489 and 0.3498 (Billig 8.1 % low of the body-fitted value). The Mach 3 values, 0.2153 and 0.2179 (Billig 5.9 % low), change by 1.2 % between the grids.
+The body-fitted solver predicts the following $\Delta/R$ on 80 and 160 cells. For Mach 1.5, the values are 0.6130 and 0.6131 (1.6 % above Billig). The Mach 2 values are 0.3489 and 0.3498 (Billig 8.1 % low of the body-fitted value). The Mach 3 values, 0.2153 and 0.2179 (Billig 5.9 % low), change by 1.2 % between the grids.
 
 The Mach 2 nose pressure is 1.15-1.26 p2, compared with the pitot value 1.253, and oscillates with the shock position. The Mach 1.5 value is
 1.29-1.41, compared with 1.388.
@@ -79,6 +79,7 @@ The Mach 2 nose pressure is 1.15-1.26 p2, compared with the pitot value 1.253, a
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_cylinder_standoff/case.py -t pre_process simulation -n 1 --gpu -- \
     --dim 3 --cells_per_D 40 --steps 0 --tstar 40 --frames 8
 python3 examples/2D_ibm_cylinder_standoff/standoff.py <run directory>

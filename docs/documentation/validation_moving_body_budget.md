@@ -19,10 +19,10 @@ quantities.
 | Item | Value |
 | :--- | :--- |
 | Geometry | one circle, D = 1, centre off the grid lines by (dx/3, dx/5) in these runs (the example now starts at (0.1371 dx, dx/5): with dx/3, the default Mach and CFL put the centre on a cell-centre line at some Runge-Kutta stages), in a doubly periodic square box |
-| Gas | ideal gas, \f$\gamma\f$ = 1.4, \f$\rho\f$ = 1, p = 1/1.4 (sound speed 1), no chemistry |
+| Gas | ideal gas, $\gamma$ = 1.4, $\rho$ = 1, p = 1/1.4 (sound speed 1), no chemistry |
 | Flow | moving twin: the circle moves at Mach 0.3 through gas at rest (`moving_ibm = 1`); fixed twin: the circle is held and the gas moves at Mach -0.3 |
 | Mass runs | inviscid, box 5 D, 16, 24 and 32 cells/D, 6 D travelled, 24 saves, no-slip wall |
-| Twin runs | Re = U D/\f$\nu\f$ = 40, Pr 0.7, isothermal wall (`thermal_bc = 1`), wall/gas temperature 0.9 and 0.2, box 8 D, 16 and 32 cells/D, 6 D travelled, `ib_ip_interp = 2`, `ib_wall_order = 1`, `ib_visc_compact = F` (the defaults then; `--wall_order 1 --visc_compact 0` repeats them) |
+| Twin runs | Re = U D/$\nu$ = 40, Pr 0.7, isothermal wall (`thermal_bc = 1`), wall/gas temperature 0.9 and 0.2, box 8 D, 16 and 32 cells/D, 6 D travelled, `ib_ip_interp = 2`, `ib_wall_order = 1`, `ib_visc_compact = F` (the defaults then; `--wall_order 1 --visc_compact 0` repeats them) |
 | Numerics | WENO5-M, HLLC, SSP-RK3, fixed step from an acoustic CFL of 0.4, `fd_order` 4, `weno_Re_flux` and `weno_avg` when viscous |
 | Correction | `ib_mass_relax` = 0 (off) and 30 |
 | Hardware | GNU 13 on an x86 CPU, double precision |
@@ -38,13 +38,13 @@ quantities.
 
 ## Quantities
 
-- **Gas mass** M: \f$\sum\rho\,dV\f$ over the cells whose centre is outside the body at its prescribed position (periodic wrap), from the saves.
+- **Gas mass** M: $\sum\rho\,dV$ over the cells whose centre is outside the body at its prescribed position (periodic wrap), from the saves.
   **Steady rate**: the least-squares slope of 100 (M - M_0)/M_0 against the distance travelled after the first diameter (the impulsive
   start is excluded), in % of the gas per diameter.
-- **Conducted heat** Q: \f$k\,R\!\int\partial T/\partial n\,d\theta\f$ at the wall, with \f$\partial T/\partial n\f$ from a cubic
+- **Conducted heat** Q: $k\,R\!\int\partial T/\partial n\,d\theta$ at the wall, with $\partial T/\partial n$ from a cubic
   fit of T along 720 rays at 1.5, 2, 2.5 and 3 cell widths (bilinear samples). Only the ratio is meaningful because the same
   estimator is used for both twins. Means are taken over the last 3 D travelled.
-- **Force**: \f$F_x\f$ of `D/ib_forces.dat` (`ib_force_wrt`, one row per step). Means are taken over the same window. The RMS of the difference of the
+- **Force**: $F_x$ of `D/ib_forces.dat` (`ib_force_wrt`, one row per step). Means are taken over the same window. The RMS of the difference of the
   two histories (the fixed history interpolated to the moving times, mean removed) is given in percent of the mean fixed force.
 - Script: `examples/2D_ibm_moving_mass_budget/check_budget.py`.
 
@@ -90,7 +90,7 @@ Galilean twin, viscous, moving over fixed (ratio 1 is exact agreement):
 - **Cold moving wall.** The conducted heat is low by 7-18 % at 16-32 cells/D even with the correction and converges at about first
   order. The cause is a ghost-state error at the advancing nose that the correction does not remove (found in a separate Python
   prototype and not re-verified in MFC). The solver documentation lists measured twin ratios for the same case.
-- **Force of a moving body.** `ib_forces.dat` is the lab-frame face momentum flux (`ib_face_ft`), which has no \f$-V f_m\f$ term.
+- **Force of a moving body.** `ib_forces.dat` is the lab-frame face momentum flux (`ib_face_ft`), which has no $-V f_m$ term.
   The cells that a body covers or uncovers book no momentum. The twin ratio is 0.98 for a wall near the gas temperature. The ratio
   is not meaningful for the cold wall (1.40 and 1.92 at 16 cells/D, 0.78 at 32, RMS difference 7-118 % of the fixed force). The
   force noise of a moving body (the cell-crossing frequency) is visible in the RMS column and was not separated here. Not changed
@@ -103,6 +103,7 @@ Galilean twin, viscous, moving over fixed (ratio 1 is exact agreement):
 ## Reproduce
 
 ```
+
 ./mfc.sh run examples/2D_ibm_moving_mass_budget/case.py -t pre_process simulation -n 1 --gpu -- \
     --cells_per_D 24 --mach 0.3 --box 5 --travel 6 --nsave 24 --relax 0 --wall_order 1
 python3 examples/2D_ibm_moving_mass_budget/check_budget.py mass <run directory>
