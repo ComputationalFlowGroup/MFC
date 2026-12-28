@@ -13,11 +13,14 @@ module m_sim_helpers
     use m_variables_conversion
     use m_riemann_state, only: f_elastic_signal_speed, f_hyperelastic_signal_speed, Ca_inv_2s_rs, Ca_invs_rs, Res_gs
     use m_graded, only: s_grade_Ca_inv, Ca_inv_graded_flag, s_grade_Re, Re_graded_flag
+    use m_constants, only: model_eqns_5eq
+    use m_thermochem, only: num_species, get_specific_gas_constant, get_mixture_specific_heat_cv_mass
 
     implicit none
 
     private; public :: s_compute_cell_state, s_compute_cell_diffusivity, s_compute_stability_from_dt, s_compute_dt_from_cfl, &
-        & s_amr_scale_stability, s_compute_elastic_signal_speeds, f_amr_cyl3_fine_tlim, dt_limiter, dt_limiter_names
+        & s_compute_cfl_gamma, s_amr_scale_stability, s_compute_elastic_signal_speeds, f_amr_cyl3_fine_tlim, dt_limiter, &
+        & dt_limiter_names
 
     !> Criterion currently limiting the adaptive time step (ICFL, VCFL, CCFL, TCFL, the collision cap, or the ramp limiter)
     character(len=4)                          :: dt_limiter = 'none'
@@ -295,6 +298,33 @@ contains
         end if
 
     end subroutine s_compute_elastic_signal_speeds
+
+    !> For a reacting five-equation mixture, replace the input-file gamma = 1/(gamma_ratio - 1) of cell (j, k, l) with the local
+    !! frozen value c_v/R from its composition and T = p/(rho R), so the acoustic CFL limit uses the mixture's sound speed. Leaves
+    !! gamma unchanged otherwise.
+    subroutine s_compute_cfl_gamma(q_prim_vf, j, k, l, pres, rho, gamma)
+
+        $:GPU_ROUTINE(function_name='s_compute_cfl_gamma', parallelism='[seq]', cray_inline=True)
+
+        type(scalar_field), dimension(sys_size), intent(in) :: q_prim_vf
+        integer, intent(in)                                 :: j, k, l
+        real(wp), intent(in)                                :: pres, rho
+        real(wp), intent(inout)                             :: gamma
+        real(wp)                                            :: Ys(num_species), R_mix, T_cell, cv_mix
+        integer                                             :: i
+
+        if (chemistry .and. .not. igr .and. model_eqns == model_eqns_5eq) then
+            $:GPU_LOOP(parallelism='[seq]')
+            do i = 1, num_species
+                Ys(i) = q_prim_vf(eqn_idx%species%beg + i - 1)%sf(j, k, l)
+            end do
+            call get_specific_gas_constant(Ys, R_mix)
+            T_cell = pres/rho/R_mix
+            call get_mixture_specific_heat_cv_mass(T_cell, Ys, cv_mix)
+            gamma = cv_mix/R_mix
+        end if
+
+    end subroutine s_compute_cfl_gamma
 
     !> Thermal diffusivity k/(rho cv) of cell state (alpha, alpha_rho) for the explicit conduction step limit, zero without it
     subroutine s_compute_cell_diffusivity(alpha, alpha_rho, Dth)

@@ -312,16 +312,22 @@ contains
                                     ! so the sound speed below never reads an undefined value.
                                     c_sum_Yi_Phi = 0._wp
 
+                                    call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
+
+                                    call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
+
+                                    ! Low Mach correction
+                                    if (low_Mach == 2) then
+                                        call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
+                                                                       & vel_R(dir_idx(1)), rho_L, rho_R, E_L, E_R, H_L, H_R)
+                                    end if
+
                                     ! Only the pressure-based wave-speed estimate reads the averaged state, and the Roe
                                     ! average costs eight square roots per face.
                                     if (wave_speeds == wave_speeds_pressure) then
                                         call s_compute_average_state(rho_L, rho_R, vel_L, vel_R, H_L, H_R, gamma_L, gamma_R, &
                                                                      & qv_L, qv_R, rho_avg, vel_avg_rms, H_avg, gamma_avg, qv_avg)
                                     end if
-
-                                    call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
-
-                                    call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
 
                                     ! Only the pressure-based wave-speed estimate reads the averaged state, and building it
                                     ! costs eight square roots per face under the Roe average.
@@ -336,12 +342,6 @@ contains
                                         do i = 1, 2
                                             Re_avg_rs_vf(${SF('')}$, i) = 2._wp/(1._wp/Re_L(i) + 1._wp/Re_R(i))
                                         end do
-                                    end if
-
-                                    ! Low Mach correction
-                                    if (low_Mach == 2) then
-                                        call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
-                                                                       & vel_R(dir_idx(1)))
                                     end if
 
                                     ! COMPUTING THE DIRECT WAVE SPEEDS
@@ -644,6 +644,16 @@ contains
                                     H_L = (E_L + pres_L)/rho_L
                                     H_R = (E_R + pres_R)/rho_R
 
+                                    call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
+
+                                    call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
+
+                                    ! Low Mach correction
+                                    if (low_Mach == 2) then
+                                        call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
+                                                                       & vel_R(dir_idx(1)), rho_L, rho_R, E_L, E_R, H_L, H_R)
+                                    end if
+
                                     if (avg_state == avg_state_arithmetic) then
                                         $:GPU_LOOP(parallelism='[seq]')
                                         do i = 1, nb
@@ -733,10 +743,6 @@ contains
                                         end do
                                     end if
 
-                                    call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
-
-                                    call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
-
                                     ! Only the pressure-based wave-speed estimate reads the averaged state, and building it
                                     ! costs eight square roots per face under the Roe average.
                                     if (wave_speeds == wave_speeds_pressure) then
@@ -751,12 +757,6 @@ contains
                                         do i = 1, 2
                                             Re_avg_rs_vf(${SF('')}$, i) = 2._wp/(1._wp/Re_L(i) + 1._wp/Re_R(i))
                                         end do
-                                    end if
-
-                                    ! Low Mach correction
-                                    if (low_Mach == 2) then
-                                        call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
-                                                                       & vel_R(dir_idx(1)))
                                     end if
 
                                     if (wave_speeds == wave_speeds_direct) then
@@ -1277,6 +1277,16 @@ contains
                                             H_R = (E_R + pres_R)/rho_R
                                         #:endif
 
+                                        call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
+
+                                        call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
+
+                                        ! Low Mach correction
+                                        if (low_Mach == 2) then
+                                            call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
+                                                                           & vel_R(dir_idx(1)), rho_L, rho_R, E_L, E_R, H_L, H_R)
+                                        end if
+
                                         ! Only the pressure-based wave-speed estimate reads the averaged state, and the Roe
                                         ! average costs eight square roots per face.
                                         if (wave_speeds == wave_speeds_pressure) then
@@ -1295,10 +1305,6 @@ contains
                                             end if
                                         end if
 
-                                        call s_compute_speed_of_sound(pres_L, rho_L, gamma_L, pi_inf_L, alpha_L, c_L, alpha_rho_L)
-
-                                        call s_compute_speed_of_sound(pres_R, rho_R, gamma_R, pi_inf_R, alpha_R, c_R, alpha_rho_R)
-
                                         ! Only the pressure-based wave-speed estimate reads the averaged state, and building it
                                         ! costs eight square roots per face under the Roe average.
                                         if (wave_speeds == wave_speeds_pressure) then
@@ -1315,12 +1321,6 @@ contains
                                             do i = 1, 2
                                                 Re_avg_rs_vf(${SF('')}$, i) = 2._wp/(1._wp/Re_L(i) + 1._wp/Re_R(i))
                                             end do
-                                        end if
-
-                                        ! Low Mach correction
-                                        if (low_Mach == 2) then
-                                            call s_apply_low_Mach_velocity(vel_L_rms, vel_R_rms, c_L, c_R, vel_L(dir_idx(1)), &
-                                                                           & vel_R(dir_idx(1)))
                                         end if
 
                                         #:if HYPO

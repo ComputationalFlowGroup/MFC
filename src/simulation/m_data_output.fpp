@@ -16,12 +16,14 @@ module m_data_output
     use m_helper
     use m_helper_basic
     use m_sim_helpers
+    use m_chemistry, only: s_compute_frozen_gamma
     use m_delay_file_access
     use m_ibm
     use m_boundary_common
     use m_hyperelastic_core, only: s_hyperelastic_stress_from_reference_map
     use m_boundary_io, only: s_write_serial_boundary_condition_files
     use m_euler_lagrange
+    use m_load_balance, only: s_save_rank_cuts
     use m_bubbles_EL, only: q_beta, lag_id, mtn_pos, mtn_posPrev, mtn_vel, intfc_rad, intfc_vel, bub_R0, Rmax_stats, Rmin_stats, &
         & bub_dphidt, gas_p, gas_mv, gas_mg, gas_betaT, gas_betaC, Rmax_glb, Rmin_glb
     use m_particles_EL, only: q_particles, lag_part_id, particle_pos, particle_posPrev, particle_vel, particle_rad, &
@@ -243,6 +245,7 @@ contains
                                                   & k, l)
                         call s_compute_cell_diffusivity(alpha, alpha_rho, Dth)
 
+                        call s_compute_cfl_gamma(q_prim_vf, j, k, l, pres, rho, gamma)
                         call s_compute_speed_of_sound(pres, rho, gamma, pi_inf, alpha, c, alpha_rho)
 
                         ! How close each Mie-Gruneisen phase is to the compression its Hugoniot fit can represent.
@@ -438,6 +441,7 @@ contains
                     end if
 
                     call s_compute_cell_state(q_prim_vf, pres, rho, gamma, pi_inf, Re, alpha, alpha_rho, vel, vel_sum, qv, j, k, l)
+                    call s_compute_cfl_gamma(q_prim_vf, j, k, l, pres, rho, gamma)
                     call s_compute_speed_of_sound(pres, rho, gamma, pi_inf, alpha, c, alpha_rho)
                     if (proj_method) c = 0._wp
 
@@ -1564,6 +1568,7 @@ contains
         ! The cell-averaged partial densities, density, velocity, pressure, volume fractions, specific heat ratio function, liquid
         ! stiffness function, and sound speed.
         real(wp)                        :: lit_gamma, nbub
+        real(wp)                        :: gamma_c                !< gamma for the probe sound speed
         real(wp)                        :: rho
         real(wp), dimension(num_vels)   :: vel
         real(wp)                        :: pres
@@ -1910,7 +1915,13 @@ contains
                             end if
 
                             ! Compute mixture sound speed
-                            call s_compute_speed_of_sound(pres, rho, gamma, pi_inf, alpha, c, alpha_rho)
+                            ! Reacting mixture: the sound speed takes the local frozen gamma; the written gamma stays the mixture
+                            ! variable
+                            gamma_c = gamma
+                            if (chemistry .and. model_eqns == model_eqns_5eq .and. .not. igr .and. rho > 0._wp) then
+                                call s_compute_frozen_gamma(rhoYks/rho, pres, rho, gamma_c)
+                            end if
+                            call s_compute_speed_of_sound(pres, rho, gamma_c, pi_inf, alpha, c, alpha_rho)
                             if (hypoelasticity) c = sqrt(c*c + (4._wp/3._wp)*Ca_inv_damaged/rho)
 
                             accel = accel_mag(j - 2, k - 2, l - 2)
@@ -2558,6 +2569,8 @@ contains
 
         call MPI_FILE_CLOSE(ifile, ierr)
         call MPI_TYPE_FREE(view, ierr)
+
+        call s_save_rank_cuts(t_step)
 #endif
 
     end subroutine s_write_lag_restart
